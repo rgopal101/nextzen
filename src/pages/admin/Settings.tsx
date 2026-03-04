@@ -24,7 +24,7 @@ const AdminSettings = () => {
 
           <TabsContent value="website" className="mt-6">
             <div className="bg-card rounded-xl p-6 border border-border space-y-5">
-              <h3 className="font-display font-semibold">Website Settings</h3>
+              <h3 className="font-display font-semibold">General</h3>
               <div className="grid sm:grid-cols-2 gap-4">
                 <div>
                   <label className="text-sm font-medium mb-1.5 block">Site Title</label>
@@ -34,6 +34,30 @@ const AdminSettings = () => {
                   <label className="text-sm font-medium mb-1.5 block">Tagline</label>
                   <Input defaultValue="Creating Impact With Every Click" />
                 </div>
+              </div>
+              <div className="grid sm:grid-cols-2 gap-4">
+                <div>
+                  <label className="text-sm font-medium mb-1.5 block">Logo Upload</label>
+                  <Input type="file" accept="image/*" />
+                </div>
+                <div>
+                  <label className="text-sm font-medium mb-1.5 block">Favicon Upload</label>
+                  <Input type="file" accept="image/*" />
+                </div>
+              </div>
+              <div>
+                <label className="text-sm font-medium mb-1.5 block">Footer Text</label>
+                <Input defaultValue="© 2026 Nextzen Softech. All rights reserved." />
+              </div>
+            </div>
+
+            <div className="bg-card rounded-xl p-6 border border-border space-y-5 mt-6">
+              <h3 className="font-display font-semibold">Contact Info</h3>
+              <div>
+                <label className="text-sm font-medium mb-1.5 block">Office Address</label>
+                <Textarea defaultValue="Nextzen Softech, Digital Hub, India" rows={2} />
+              </div>
+              <div className="grid sm:grid-cols-2 gap-4">
                 <div>
                   <label className="text-sm font-medium mb-1.5 block">Contact Email</label>
                   <Input defaultValue="info@nextzensoftech.com" />
@@ -44,14 +68,13 @@ const AdminSettings = () => {
                 </div>
               </div>
               <div>
-                <label className="text-sm font-medium mb-1.5 block">Office Address</label>
-                <Textarea defaultValue="Nextzen Softech, Digital Hub, India" rows={2} />
+                <label className="text-sm font-medium mb-1.5 block">Google Map Embed URL</label>
+                <Input placeholder="https://www.google.com/maps/embed?pb=..." />
               </div>
-              <div>
-                <label className="text-sm font-medium mb-1.5 block">Footer Text</label>
-                <Input defaultValue="© 2026 Nextzen Softech. All rights reserved." />
-              </div>
-              <h4 className="font-medium text-sm pt-4">Social Links</h4>
+            </div>
+
+            <div className="bg-card rounded-xl p-6 border border-border space-y-5 mt-6">
+              <h3 className="font-display font-semibold">Social Links</h3>
               <div className="grid sm:grid-cols-2 gap-4">
                 {["Facebook", "Instagram", "LinkedIn", "Twitter", "YouTube"].map((s) => (
                   <div key={s}>
@@ -60,6 +83,9 @@ const AdminSettings = () => {
                   </div>
                 ))}
               </div>
+            </div>
+
+            <div className="mt-6">
               <Button variant="accent"><Save size={16} /> Save Settings</Button>
             </div>
           </TabsContent>
