@@ -22,10 +22,15 @@ import AdminLogin from "./pages/admin/Login";
 import ResetPassword from "./pages/admin/ResetPassword";
 import AdminDashboard from "./pages/admin/Dashboard";
 import AdminPages from "./pages/admin/Pages";
+import PageForm from "./pages/admin/PageForm";
 import AdminPosts from "./pages/admin/Posts";
+import PostForm from "./pages/admin/PostForm";
 import AdminServices from "./pages/admin/AdminServices";
+import ServiceForm from "./pages/admin/ServiceForm";
 import AdminProjects from "./pages/admin/AdminProjects";
+import ProjectForm from "./pages/admin/ProjectForm";
 import AdminTestimonials from "./pages/admin/Testimonials";
+import TestimonialForm from "./pages/admin/TestimonialForm";
 import AdminLeads from "./pages/admin/Leads";
 import AdminMenus from "./pages/admin/Menus";
 import AdminUsers from "./pages/admin/Users";
@@ -72,11 +77,27 @@ const App = () => (
 
               {/* Protected Admin Routes */}
               <Route path="/admin" element={<AdminRoute><AdminDashboard /></AdminRoute>} />
+
               <Route path="/admin/pages" element={<AdminRoute><AdminPages /></AdminRoute>} />
+              <Route path="/admin/pages/add" element={<AdminRoute><PageForm /></AdminRoute>} />
+              <Route path="/admin/pages/edit/:id" element={<AdminRoute><PageForm /></AdminRoute>} />
+
               <Route path="/admin/posts" element={<AdminRoute><AdminPosts /></AdminRoute>} />
+              <Route path="/admin/posts/add" element={<AdminRoute><PostForm /></AdminRoute>} />
+              <Route path="/admin/posts/edit/:id" element={<AdminRoute><PostForm /></AdminRoute>} />
+
               <Route path="/admin/services" element={<AdminRoute><AdminServices /></AdminRoute>} />
+              <Route path="/admin/services/add" element={<AdminRoute><ServiceForm /></AdminRoute>} />
+              <Route path="/admin/services/edit/:id" element={<AdminRoute><ServiceForm /></AdminRoute>} />
+
               <Route path="/admin/projects" element={<AdminRoute><AdminProjects /></AdminRoute>} />
+              <Route path="/admin/projects/add" element={<AdminRoute><ProjectForm /></AdminRoute>} />
+              <Route path="/admin/projects/edit/:id" element={<AdminRoute><ProjectForm /></AdminRoute>} />
+
               <Route path="/admin/testimonials" element={<AdminRoute><AdminTestimonials /></AdminRoute>} />
+              <Route path="/admin/testimonials/add" element={<AdminRoute><TestimonialForm /></AdminRoute>} />
+              <Route path="/admin/testimonials/edit/:id" element={<AdminRoute><TestimonialForm /></AdminRoute>} />
+
               <Route path="/admin/leads" element={<AdminRoute><AdminLeads /></AdminRoute>} />
               <Route path="/admin/menus" element={<AdminRoute><AdminMenus /></AdminRoute>} />
               <Route path="/admin/users" element={<AdminRoute><AdminUsers /></AdminRoute>} />

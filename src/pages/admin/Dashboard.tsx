@@ -66,9 +66,9 @@ const AdminDashboard = () => {
             <p className="text-sm text-muted-foreground mt-1">Welcome back! Here's an overview of your site.</p>
           </div>
           <div className="flex gap-2">
-            <Button asChild variant="outline" size="sm"><Link to="/admin/pages"><Plus size={14} /> New Page</Link></Button>
-            <Button asChild variant="outline" size="sm"><Link to="/admin/posts"><Plus size={14} /> New Post</Link></Button>
-            <Button asChild variant="accent" size="sm"><Link to="/admin/projects"><Plus size={14} /> New Project</Link></Button>
+            <Button asChild variant="outline" size="sm"><Link to="/admin/pages/add"><Plus size={14} /> New Page</Link></Button>
+            <Button asChild variant="outline" size="sm"><Link to="/admin/posts/add"><Plus size={14} /> New Post</Link></Button>
+            <Button asChild variant="accent" size="sm"><Link to="/admin/projects/add"><Plus size={14} /> New Project</Link></Button>
           </div>
         </div>
 

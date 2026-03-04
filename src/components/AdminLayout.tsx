@@ -30,58 +30,50 @@ const menuItems: MenuItem[] = [
     title: "Manage Pages", url: "/admin/pages", icon: FileText,
     children: [
       { title: "Page List", url: "/admin/pages", icon: List },
-      { title: "Add Page", url: "/admin/pages?new=1", icon: Plus },
+      { title: "Add Page", url: "/admin/pages/add", icon: Plus },
     ],
   },
   {
     title: "Manage Blog", url: "/admin/posts", icon: Newspaper,
     children: [
       { title: "Post List", url: "/admin/posts", icon: List },
-      { title: "Add Post", url: "/admin/posts?new=1", icon: Plus },
+      { title: "Add Post", url: "/admin/posts/add", icon: Plus },
     ],
   },
   {
     title: "Manage Services", url: "/admin/services", icon: Briefcase,
     children: [
       { title: "Service List", url: "/admin/services", icon: List },
-      { title: "Add Service", url: "/admin/services?new=1", icon: Plus },
+      { title: "Add Service", url: "/admin/services/add", icon: Plus },
     ],
   },
   {
     title: "Manage Projects", url: "/admin/projects", icon: FolderOpen,
     children: [
       { title: "Project List", url: "/admin/projects", icon: List },
-      { title: "Add Project", url: "/admin/projects?new=1", icon: Plus },
+      { title: "Add Project", url: "/admin/projects/add", icon: Plus },
     ],
   },
   {
-    title: "Testimonials", url: "/admin/testimonials", icon: MessageSquare,
+    title: "Manage Testimonials", url: "/admin/testimonials", icon: MessageSquare,
     children: [
       { title: "Testimonial List", url: "/admin/testimonials", icon: List },
-      { title: "Add Testimonial", url: "/admin/testimonials?new=1", icon: Plus },
+      { title: "Add Testimonial", url: "/admin/testimonials/add", icon: Plus },
     ],
   },
-  { title: "Leads", url: "/admin/leads", icon: Users },
-  { title: "Invoices", url: "/admin/invoices", icon: Receipt },
-  { title: "Live Chat", url: "/admin/live-chat", icon: MessagesSquare },
-  { title: "AI Chatbot", url: "/admin/chatbot", icon: Bot },
-  { title: "Email Templates", url: "/admin/email-templates", icon: Mail },
   {
-    title: "Menus", url: "/admin/menus", icon: MenuIcon,
+    title: "Leads", url: "/admin/leads", icon: Users,
     children: [
-      { title: "Header Menu", url: "/admin/menus?type=header", icon: List },
-      { title: "Footer Menu", url: "/admin/menus?type=footer", icon: List },
+      { title: "Lead List", url: "/admin/leads", icon: List },
     ],
   },
   {
     title: "Users", url: "/admin/users", icon: Shield,
     children: [
       { title: "User List", url: "/admin/users", icon: List },
-      { title: "Add User", url: "/admin/users?new=1", icon: Plus },
+      { title: "Add User", url: "/admin/users/add", icon: Plus },
     ],
   },
-  { title: "Activity Logs", url: "/admin/activity", icon: Activity },
-  { title: "Backup Manager", url: "/admin/backup", icon: Database },
   { title: "Settings", url: "/admin/settings", icon: Settings },
 ];
 
