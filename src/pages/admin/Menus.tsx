@@ -1,71 +1,93 @@
 import { useState } from "react";
-import { Plus, GripVertical, Trash2, Edit } from "lucide-react";
+import { Plus, GripVertical, Trash2, Save } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { useToast } from "@/hooks/use-toast";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { supabase } from "@/integrations/supabase/client";
 import AdminLayout from "@/components/AdminLayout";
 
-interface MenuItem {
-  id: number;
-  label: string;
-  url: string;
-  order: number;
-}
-
-interface MenuGroup {
-  id: number;
-  name: string;
-  items: MenuItem[];
-}
-
-const initialMenus: MenuGroup[] = [
-  { id: 1, name: "Main Navigation", items: [
-    { id: 1, label: "Home", url: "/", order: 1 },
-    { id: 2, label: "About", url: "/about", order: 2 },
-    { id: 3, label: "Services", url: "/services", order: 3 },
-    { id: 4, label: "Projects", url: "/projects", order: 4 },
-    { id: 5, label: "Blog", url: "/blog", order: 5 },
-    { id: 6, label: "Contact", url: "/contact", order: 6 },
-  ]},
-  { id: 2, name: "Footer Links", items: [
-    { id: 7, label: "Privacy Policy", url: "/privacy-policy", order: 1 },
-    { id: 8, label: "Terms & Conditions", url: "/terms", order: 2 },
-    { id: 9, label: "Refund Policy", url: "/refund-policy", order: 3 },
-  ]},
-];
+interface MenuItem { label: string; url: string; }
+interface Menu { id: string; name: string; location: string; items: MenuItem[]; }
 
 const AdminMenus = () => {
   const { toast } = useToast();
-  const [menus, setMenus] = useState<MenuGroup[]>(initialMenus);
-  const [open, setOpen] = useState(false);
-  const [editingMenu, setEditingMenu] = useState<MenuGroup | null>(null);
+  const queryClient = useQueryClient();
   const [newItem, setNewItem] = useState({ label: "", url: "" });
 
-  const addItemToMenu = (menuId: number) => {
+  const { data: menus = [], isLoading } = useQuery({
+    queryKey: ["menus"],
+    queryFn: async () => {
+      const { data, error } = await (supabase as any).from("menus").select("*").order("created_at");
+      if (error) throw error;
+      return (data || []).map((m: any) => ({ ...m, items: Array.isArray(m.items) ? m.items : [] })) as Menu[];
+    },
+  });
+
+  const createMenu = useMutation({
+    mutationFn: async (menu: { name: string; location: string }) => {
+      const { error } = await (supabase as any).from("menus").insert({ ...menu, items: [] });
+      if (error) throw error;
+    },
+    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ["menus"] }); toast({ title: "Menu created" }); },
+    onError: (err: any) => toast({ title: "Error", description: err.message, variant: "destructive" }),
+  });
+
+  const updateMenu = useMutation({
+    mutationFn: async ({ id, items }: { id: string; items: MenuItem[] }) => {
+      const { error } = await (supabase as any).from("menus").update({ items }).eq("id", id);
+      if (error) throw error;
+    },
+    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ["menus"] }); toast({ title: "Menu saved" }); },
+    onError: (err: any) => toast({ title: "Error", description: err.message, variant: "destructive" }),
+  });
+
+  const deleteMenu = useMutation({
+    mutationFn: async (id: string) => {
+      const { error } = await (supabase as any).from("menus").delete().eq("id", id);
+      if (error) throw error;
+    },
+    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ["menus"] }); toast({ title: "Menu deleted" }); },
+    onError: (err: any) => toast({ title: "Error", description: err.message, variant: "destructive" }),
+  });
+
+  // Local state for editing items before saving
+  const [localItems, setLocalItems] = useState<Record<string, MenuItem[]>>({});
+
+  const getItems = (menu: Menu) => localItems[menu.id] ?? menu.items;
+
+  const setItems = (menuId: string, items: MenuItem[]) => {
+    setLocalItems(prev => ({ ...prev, [menuId]: items }));
+  };
+
+  const addItem = (menuId: string) => {
     if (!newItem.label || !newItem.url) return;
-    setMenus(prev => prev.map(m => m.id === menuId ? {
-      ...m, items: [...m.items, { id: Date.now(), ...newItem, order: m.items.length + 1 }]
-    } : m));
+    const current = getItems(menus.find(m => m.id === menuId)!);
+    setItems(menuId, [...current, { ...newItem }]);
     setNewItem({ label: "", url: "" });
-    toast({ title: "Menu item added" });
   };
 
-  const removeItem = (menuId: number, itemId: number) => {
-    setMenus(prev => prev.map(m => m.id === menuId ? {
-      ...m, items: m.items.filter(i => i.id !== itemId)
-    } : m));
+  const removeItem = (menuId: string, idx: number) => {
+    const current = getItems(menus.find(m => m.id === menuId)!);
+    setItems(menuId, current.filter((_, i) => i !== idx));
   };
 
-  const moveItem = (menuId: number, itemId: number, direction: "up" | "down") => {
-    setMenus(prev => prev.map(m => {
-      if (m.id !== menuId) return m;
-      const items = [...m.items];
-      const idx = items.findIndex(i => i.id === itemId);
-      if (direction === "up" && idx > 0) [items[idx - 1], items[idx]] = [items[idx], items[idx - 1]];
-      if (direction === "down" && idx < items.length - 1) [items[idx + 1], items[idx]] = [items[idx], items[idx + 1]];
-      return { ...m, items };
-    }));
+  const moveItem = (menuId: string, idx: number, dir: "up" | "down") => {
+    const current = [...getItems(menus.find(m => m.id === menuId)!)];
+    if (dir === "up" && idx > 0) [current[idx - 1], current[idx]] = [current[idx], current[idx - 1]];
+    if (dir === "down" && idx < current.length - 1) [current[idx + 1], current[idx]] = [current[idx], current[idx + 1]];
+    setItems(menuId, current);
+  };
+
+  const saveMenu = (menuId: string) => {
+    const items = localItems[menuId];
+    if (items) updateMenu.mutate({ id: menuId, items });
+  };
+
+  // Seed default menus if none exist
+  const seedDefaults = async () => {
+    await createMenu.mutateAsync({ name: "Main Navigation", location: "header" });
+    await createMenu.mutateAsync({ name: "Footer Links", location: "footer" });
   };
 
   return (
@@ -76,41 +98,59 @@ const AdminMenus = () => {
             <h1 className="font-display text-2xl font-bold">Menus</h1>
             <p className="text-sm text-muted-foreground mt-1">Manage navigation menus</p>
           </div>
-          <Button variant="accent" onClick={() => {
-            setMenus(prev => [...prev, { id: Date.now(), name: "New Menu", items: [] }]);
-            toast({ title: "Menu created" });
-          }}><Plus size={16} /> Create Menu</Button>
+          <div className="flex gap-2">
+            {menus.length === 0 && !isLoading && (
+              <Button variant="outline" onClick={seedDefaults}>Create Default Menus</Button>
+            )}
+            <Button variant="accent" onClick={() => createMenu.mutate({ name: "New Menu", location: "header" })}>
+              <Plus size={16} /> Create Menu
+            </Button>
+          </div>
         </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          {menus.map((menu) => (
-            <div key={menu.id} className="bg-card rounded-xl border border-border">
-              <div className="p-4 border-b border-border flex items-center justify-between">
-                <h3 className="font-display font-semibold">{menu.name}</h3>
-                <button onClick={() => { setMenus(prev => prev.filter(m => m.id !== menu.id)); toast({ title: "Menu deleted" }); }} className="p-1.5 rounded hover:bg-destructive/10"><Trash2 size={14} className="text-destructive" /></button>
-              </div>
-              <div className="p-4 space-y-2">
-                {menu.items.map((item, idx) => (
-                  <div key={item.id} className="flex items-center gap-2 p-2 rounded-lg bg-muted/50 border border-border">
-                    <div className="flex flex-col gap-0.5">
-                      <button onClick={() => moveItem(menu.id, item.id, "up")} disabled={idx === 0} className="text-muted-foreground hover:text-foreground disabled:opacity-30 text-[10px]">▲</button>
-                      <button onClick={() => moveItem(menu.id, item.id, "down")} disabled={idx === menu.items.length - 1} className="text-muted-foreground hover:text-foreground disabled:opacity-30 text-[10px]">▼</button>
+        {isLoading ? (
+          <div className="text-center text-sm text-muted-foreground py-12">Loading...</div>
+        ) : (
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            {menus.map((menu) => {
+              const items = getItems(menu);
+              const hasChanges = localItems[menu.id] !== undefined;
+              return (
+                <div key={menu.id} className="bg-card rounded-xl border border-border">
+                  <div className="p-4 border-b border-border flex items-center justify-between">
+                    <div>
+                      <h3 className="font-display font-semibold">{menu.name}</h3>
+                      <span className="text-xs text-muted-foreground capitalize">{menu.location}</span>
                     </div>
-                    <GripVertical size={14} className="text-muted-foreground" />
-                    <span className="text-sm font-medium flex-1">{item.label}</span>
-                    <span className="text-xs text-muted-foreground font-mono">{item.url}</span>
-                    <button onClick={() => removeItem(menu.id, item.id)} className="p-1 rounded hover:bg-destructive/10"><Trash2 size={12} className="text-destructive" /></button>
+                    <div className="flex gap-1">
+                      {hasChanges && <Button variant="accent" size="sm" onClick={() => saveMenu(menu.id)}><Save size={14} /> Save</Button>}
+                      <button onClick={() => deleteMenu.mutate(menu.id)} className="p-1.5 rounded hover:bg-destructive/10"><Trash2 size={14} className="text-destructive" /></button>
+                    </div>
                   </div>
-                ))}
-                <div className="flex gap-2 pt-2">
-                  <Input placeholder="Label" value={newItem.label} onChange={e => setNewItem(n => ({ ...n, label: e.target.value }))} className="text-sm" />
-                  <Input placeholder="/url" value={newItem.url} onChange={e => setNewItem(n => ({ ...n, url: e.target.value }))} className="text-sm" />
-                  <Button variant="outline" size="sm" onClick={() => addItemToMenu(menu.id)}><Plus size={14} /></Button>
+                  <div className="p-4 space-y-2">
+                    {items.map((item, idx) => (
+                      <div key={idx} className="flex items-center gap-2 p-2 rounded-lg bg-muted/50 border border-border">
+                        <div className="flex flex-col gap-0.5">
+                          <button onClick={() => moveItem(menu.id, idx, "up")} disabled={idx === 0} className="text-muted-foreground hover:text-foreground disabled:opacity-30 text-[10px]">▲</button>
+                          <button onClick={() => moveItem(menu.id, idx, "down")} disabled={idx === items.length - 1} className="text-muted-foreground hover:text-foreground disabled:opacity-30 text-[10px]">▼</button>
+                        </div>
+                        <GripVertical size={14} className="text-muted-foreground" />
+                        <span className="text-sm font-medium flex-1">{item.label}</span>
+                        <span className="text-xs text-muted-foreground font-mono">{item.url}</span>
+                        <button onClick={() => removeItem(menu.id, idx)} className="p-1 rounded hover:bg-destructive/10"><Trash2 size={12} className="text-destructive" /></button>
+                      </div>
+                    ))}
+                    <div className="flex gap-2 pt-2">
+                      <Input placeholder="Label" value={newItem.label} onChange={e => setNewItem(n => ({ ...n, label: e.target.value }))} className="text-sm" />
+                      <Input placeholder="/url" value={newItem.url} onChange={e => setNewItem(n => ({ ...n, url: e.target.value }))} className="text-sm" />
+                      <Button variant="outline" size="sm" onClick={() => addItem(menu.id)}><Plus size={14} /></Button>
+                    </div>
+                  </div>
                 </div>
-              </div>
-            </div>
-          ))}
-        </div>
+              );
+            })}
+          </div>
+        )}
       </div>
     </AdminLayout>
   );
