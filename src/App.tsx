@@ -14,7 +14,13 @@ import AdminDashboard from "./pages/admin/Dashboard";
 import AdminPages from "./pages/admin/Pages";
 import AdminPosts from "./pages/admin/Posts";
 import AdminServices from "./pages/admin/AdminServices";
+import AdminProjects from "./pages/admin/AdminProjects";
+import AdminTestimonials from "./pages/admin/Testimonials";
 import AdminLeads from "./pages/admin/Leads";
+import AdminMenus from "./pages/admin/Menus";
+import AdminUsers from "./pages/admin/Users";
+import AdminActivityLogs from "./pages/admin/ActivityLogs";
+import AdminBackup from "./pages/admin/Backup";
 import AdminSettings from "./pages/admin/Settings";
 import NotFound from "./pages/NotFound";
 
@@ -41,7 +47,13 @@ const App = () => (
             <Route path="/admin/pages" element={<AdminPages />} />
             <Route path="/admin/posts" element={<AdminPosts />} />
             <Route path="/admin/services" element={<AdminServices />} />
+            <Route path="/admin/projects" element={<AdminProjects />} />
+            <Route path="/admin/testimonials" element={<AdminTestimonials />} />
             <Route path="/admin/leads" element={<AdminLeads />} />
+            <Route path="/admin/menus" element={<AdminMenus />} />
+            <Route path="/admin/users" element={<AdminUsers />} />
+            <Route path="/admin/activity" element={<AdminActivityLogs />} />
+            <Route path="/admin/backup" element={<AdminBackup />} />
             <Route path="/admin/settings" element={<AdminSettings />} />
 
             <Route path="*" element={<NotFound />} />
