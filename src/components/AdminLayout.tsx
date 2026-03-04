@@ -67,6 +67,17 @@ const menuItems: MenuItem[] = [
       { title: "Lead List", url: "/admin/leads", icon: List },
     ],
   },
+  { title: "Invoices", url: "/admin/invoices", icon: Receipt },
+  { title: "Live Chat", url: "/admin/live-chat", icon: MessagesSquare },
+  { title: "AI Chatbot", url: "/admin/chatbot", icon: Bot },
+  { title: "Email Templates", url: "/admin/email-templates", icon: Mail },
+  {
+    title: "Menus", url: "/admin/menus", icon: MenuIcon,
+    children: [
+      { title: "Header Menu", url: "/admin/menus?type=header", icon: List },
+      { title: "Footer Menu", url: "/admin/menus?type=footer", icon: List },
+    ],
+  },
   {
     title: "Users", url: "/admin/users", icon: Shield,
     children: [
@@ -74,6 +85,8 @@ const menuItems: MenuItem[] = [
       { title: "Add User", url: "/admin/users/add", icon: Plus },
     ],
   },
+  { title: "Activity Logs", url: "/admin/activity", icon: Activity },
+  { title: "Backup Manager", url: "/admin/backup", icon: Database },
   { title: "Settings", url: "/admin/settings", icon: Settings },
 ];
 
