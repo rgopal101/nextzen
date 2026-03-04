@@ -6,12 +6,12 @@ import SEOHead from "@/components/SEOHead";
 import PublicLayout from "@/components/PublicLayout";
 
 const allServices = [
-  { icon: Globe, title: "Website Development", desc: "We build responsive, fast, and SEO-friendly websites tailored to your brand. From corporate sites to e-commerce platforms, we deliver solutions that drive engagement and conversions.", features: ["Custom Design", "Responsive Layout", "SEO Optimized", "CMS Integration"] },
-  { icon: Code, title: "Web Application Development", desc: "Complex web applications built with modern frameworks. We create scalable, secure, and feature-rich applications that streamline your business operations.", features: ["React / Next.js", "RESTful APIs", "Cloud Deployment", "Real-time Features"] },
-  { icon: Smartphone, title: "Mobile App Development", desc: "Native and cross-platform mobile apps for iOS and Android. We create intuitive mobile experiences that keep your users engaged on the go.", features: ["Flutter / React Native", "iOS & Android", "Push Notifications", "App Store Optimization"] },
-  { icon: Search, title: "SEO Services", desc: "Data-driven SEO strategies that improve your search rankings and drive organic traffic. We optimize every aspect of your online presence for maximum visibility.", features: ["On-Page SEO", "Technical SEO", "Link Building", "Local SEO"] },
-  { icon: BarChart3, title: "Digital Marketing", desc: "Full-funnel digital marketing campaigns that deliver measurable ROI. From social media to PPC, we create strategies that grow your business.", features: ["Social Media Marketing", "PPC Advertising", "Content Strategy", "Analytics & Reporting"] },
-  { icon: Palette, title: "UI/UX Design", desc: "User-centered design that balances aesthetics with functionality. We create interfaces that are not only beautiful but also intuitive and conversion-optimized.", features: ["User Research", "Wireframing", "Prototyping", "Design Systems"] },
+  { icon: Globe, title: "Website Development", slug: "website-development", desc: "We build responsive, fast, and SEO-friendly websites tailored to your brand. From corporate sites to e-commerce platforms, we deliver solutions that drive engagement and conversions.", features: ["Custom Design", "Responsive Layout", "SEO Optimized", "CMS Integration"] },
+  { icon: Code, title: "Web Application Development", slug: "web-application-development", desc: "Complex web applications built with modern frameworks. We create scalable, secure, and feature-rich applications that streamline your business operations.", features: ["React / Next.js", "RESTful APIs", "Cloud Deployment", "Real-time Features"] },
+  { icon: Smartphone, title: "Mobile App Development", slug: "mobile-app-development", desc: "Native and cross-platform mobile apps for iOS and Android. We create intuitive mobile experiences that keep your users engaged on the go.", features: ["Flutter / React Native", "iOS & Android", "Push Notifications", "App Store Optimization"] },
+  { icon: Search, title: "SEO Services", slug: "seo-services", desc: "Data-driven SEO strategies that improve your search rankings and drive organic traffic. We optimize every aspect of your online presence for maximum visibility.", features: ["On-Page SEO", "Technical SEO", "Link Building", "Local SEO"] },
+  { icon: BarChart3, title: "Digital Marketing", slug: "digital-marketing", desc: "Full-funnel digital marketing campaigns that deliver measurable ROI. From social media to PPC, we create strategies that grow your business.", features: ["Social Media Marketing", "PPC Advertising", "Content Strategy", "Analytics & Reporting"] },
+  { icon: Palette, title: "UI/UX Design", slug: "ui-ux-design", desc: "User-centered design that balances aesthetics with functionality. We create interfaces that are not only beautiful but also intuitive and conversion-optimized.", features: ["User Research", "Wireframing", "Prototyping", "Design Systems"] },
 ];
 
 const Services = () => {
@@ -57,13 +57,16 @@ const Services = () => {
               <div>
                 <h2 className="font-display font-bold text-xl mb-3">{service.title}</h2>
                 <p className="text-muted-foreground leading-relaxed mb-4">{service.desc}</p>
-                <div className="flex flex-wrap gap-2">
+                <div className="flex flex-wrap gap-2 mb-4">
                   {service.features.map((f) => (
                     <span key={f} className="px-3 py-1 text-xs font-medium rounded-full bg-muted text-muted-foreground border border-border">
                       {f}
                     </span>
                   ))}
                 </div>
+                <Button variant="outline" size="sm" asChild>
+                  <Link to={`/services/${service.slug}`}>Learn More <ArrowRight size={14} /></Link>
+                </Button>
               </div>
             </motion.div>
           ))}

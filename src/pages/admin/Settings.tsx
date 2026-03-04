@@ -90,7 +90,7 @@ const AdminSettings = () => {
             </div>
           </TabsContent>
 
-          <TabsContent value="seo" className="mt-6">
+          <TabsContent value="seo" className="mt-6 space-y-6">
             <div className="bg-card rounded-xl p-6 border border-border space-y-5">
               <h3 className="font-display font-semibold">SEO Settings</h3>
               <div>
@@ -105,6 +105,10 @@ const AdminSettings = () => {
                 <label className="text-sm font-medium mb-1.5 block">Keywords</label>
                 <Input defaultValue="web development, mobile apps, SEO, digital marketing" />
               </div>
+              <div>
+                <label className="text-sm font-medium mb-1.5 block">Open Graph Image</label>
+                <Input type="file" accept="image/*" />
+              </div>
               <div className="grid sm:grid-cols-2 gap-4">
                 <div>
                   <label className="text-sm font-medium mb-1.5 block">Google Verification</label>
@@ -115,8 +119,27 @@ const AdminSettings = () => {
                   <Input placeholder="Verification code" />
                 </div>
               </div>
-              <Button variant="accent"><Save size={16} /> Save SEO Settings</Button>
             </div>
+
+            <div className="bg-card rounded-xl p-6 border border-border space-y-5">
+              <h3 className="font-display font-semibold">Sitemap & Robots</h3>
+              <div className="flex items-center justify-between p-3 rounded-lg bg-muted/30 border border-border">
+                <div>
+                  <div className="text-sm font-medium">Auto-generate sitemap.xml</div>
+                  <div className="text-xs text-muted-foreground">Automatically create and update sitemap</div>
+                </div>
+                <label className="relative inline-flex items-center cursor-pointer">
+                  <input type="checkbox" defaultChecked className="sr-only peer" />
+                  <div className="w-11 h-6 bg-muted rounded-full peer-checked:bg-accent transition-colors after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-background after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:after:translate-x-full" />
+                </label>
+              </div>
+              <div>
+                <label className="text-sm font-medium mb-1.5 block">Robots.txt Editor</label>
+                <Textarea defaultValue={"User-agent: *\nAllow: /\n\nSitemap: https://nextzensoftech.com/sitemap.xml"} rows={6} className="font-mono text-xs" />
+              </div>
+            </div>
+
+            <Button variant="accent"><Save size={16} /> Save SEO Settings</Button>
           </TabsContent>
 
           <TabsContent value="scripts" className="mt-6">

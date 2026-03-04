@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { motion } from "framer-motion";
-import { Mail, Phone, MapPin, Send } from "lucide-react";
+import { Mail, Phone, MapPin, Send, Facebook, Instagram, Linkedin, Twitter, Youtube } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -102,6 +102,23 @@ const Contact = () => {
                 </div>
               ))}
 
+              {/* Social Links */}
+              <div className="bg-card rounded-xl p-6 border border-border">
+                <h3 className="font-display font-semibold text-sm mb-3">Follow Us</h3>
+                <div className="flex gap-3">
+                  {[
+                    { icon: Facebook, href: "#" },
+                    { icon: Instagram, href: "#" },
+                    { icon: Linkedin, href: "#" },
+                    { icon: Twitter, href: "#" },
+                    { icon: Youtube, href: "#" },
+                  ].map(({ icon: Icon, href }, i) => (
+                    <a key={i} href={href} className="w-9 h-9 rounded-lg bg-muted flex items-center justify-center hover:bg-accent hover:text-accent-foreground transition-colors" aria-label="Social">
+                      <Icon size={16} />
+                    </a>
+                  ))}
+                </div>
+              </div>
               {/* Map placeholder */}
               <div className="bg-card rounded-xl overflow-hidden border border-border h-64">
                 <iframe
