@@ -2,7 +2,8 @@ import { ReactNode } from "react";
 import { Link, useLocation } from "react-router-dom";
 import {
   LayoutDashboard, FileText, Newspaper, Briefcase, FolderOpen, MessageSquare,
-  Users, Menu as MenuIcon, Settings, Shield, Activity, Database, LogOut, Bell
+  Users, Menu as MenuIcon, Settings, Shield, Activity, Database, LogOut, Bell,
+  Receipt, MessagesSquare, Bot, Mail
 } from "lucide-react";
 import {
   Sidebar, SidebarContent, SidebarGroup, SidebarGroupContent, SidebarGroupLabel,
@@ -19,6 +20,10 @@ const menuItems = [
   { title: "Projects", url: "/admin/projects", icon: FolderOpen },
   { title: "Testimonials", url: "/admin/testimonials", icon: MessageSquare },
   { title: "Leads", url: "/admin/leads", icon: Users },
+  { title: "Invoices", url: "/admin/invoices", icon: Receipt },
+  { title: "Live Chat", url: "/admin/live-chat", icon: MessagesSquare },
+  { title: "AI Chatbot", url: "/admin/chatbot", icon: Bot },
+  { title: "Email Templates", url: "/admin/email-templates", icon: Mail },
   { title: "Menus", url: "/admin/menus", icon: MenuIcon },
   { title: "Users", url: "/admin/users", icon: Shield },
   { title: "Activity Logs", url: "/admin/activity", icon: Activity },

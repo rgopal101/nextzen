@@ -269,7 +269,50 @@ const Index = () => {
         </div>
       </section>
 
-      {/* CTA */}
+      {/* Latest Blog Posts */}
+      <section className="section-padding bg-muted/40">
+        <div className="container-wide mx-auto">
+          <div className="text-center mb-14">
+            <span className="text-accent text-sm font-semibold uppercase tracking-wider">From The Blog</span>
+            <h2 className="font-display text-3xl md:text-4xl font-bold mt-2">Latest Blog Posts</h2>
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+            {[
+              { title: "Top Web Development Trends in 2026", category: "Web Development", date: "Feb 28, 2026", excerpt: "Discover the latest trends shaping the future of web development and how they impact your business." },
+              { title: "SEO Best Practices for Small Businesses", category: "SEO", date: "Feb 20, 2026", excerpt: "Learn proven SEO strategies that help small businesses rank higher and attract more customers." },
+              { title: "Maximizing Your Digital Marketing ROI", category: "Digital Marketing", date: "Feb 10, 2026", excerpt: "Actionable tips to get the best return on investment from your digital marketing campaigns." },
+            ].map((post, i) => (
+              <motion.div
+                key={post.title}
+                initial={{ opacity: 0, y: 20 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true }}
+                transition={{ delay: i * 0.1 }}
+                className="bg-card rounded-xl overflow-hidden card-hover border border-border"
+              >
+                <div className="h-40 bg-gradient-to-br from-primary/20 to-accent/20 flex items-center justify-center">
+                  <span className="text-4xl">📝</span>
+                </div>
+                <div className="p-6">
+                  <div className="flex items-center gap-2 mb-3">
+                    <span className="text-xs px-2 py-0.5 rounded-full bg-accent/10 text-accent font-medium">{post.category}</span>
+                    <span className="text-xs text-muted-foreground">{post.date}</span>
+                  </div>
+                  <h3 className="font-display font-semibold mb-2">{post.title}</h3>
+                  <p className="text-muted-foreground text-sm leading-relaxed">{post.excerpt}</p>
+                </div>
+              </motion.div>
+            ))}
+          </div>
+          <div className="text-center mt-10">
+            <Button variant="accent" size="lg" asChild>
+              <Link to="/blog">View All Posts <ArrowRight size={18} /></Link>
+            </Button>
+          </div>
+        </div>
+      </section>
+
+      {/* Contact CTA */}
       <section className="hero-gradient relative overflow-hidden">
         <div className="absolute inset-0 opacity-10">
           <div className="absolute top-10 right-20 w-64 h-64 bg-accent/40 rounded-full blur-[100px]" />
@@ -286,9 +329,14 @@ const Index = () => {
             <p className="text-primary-foreground/70 mb-8 max-w-lg mx-auto">
               Let's discuss your project and turn your vision into reality. Get in touch today.
             </p>
-            <Button variant="hero" size="xl" asChild>
-              <Link to="/contact">Get Started <ArrowRight size={20} /></Link>
-            </Button>
+            <div className="flex flex-wrap justify-center gap-4">
+              <Button variant="hero" size="xl" asChild>
+                <Link to="/contact">Get Started <ArrowRight size={20} /></Link>
+              </Button>
+              <Button variant="heroOutline" size="xl" asChild>
+                <Link to="/projects">View Our Work</Link>
+              </Button>
+            </div>
           </motion.div>
         </div>
       </section>
