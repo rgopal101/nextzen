@@ -4,6 +4,9 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 import { HelmetProvider } from "react-helmet-async";
+import { AuthProvider } from "@/contexts/AuthContext";
+import ProtectedRoute from "@/components/ProtectedRoute";
+
 import Index from "./pages/Index";
 import About from "./pages/About";
 import Services from "./pages/Services";
@@ -14,6 +17,9 @@ import Contact from "./pages/Contact";
 import Testimonials from "./pages/Testimonials";
 import ClientLogin from "./pages/ClientLogin";
 import ClientPortal from "./pages/ClientPortal";
+
+import AdminLogin from "./pages/admin/Login";
+import ResetPassword from "./pages/admin/ResetPassword";
 import AdminDashboard from "./pages/admin/Dashboard";
 import AdminPages from "./pages/admin/Pages";
 import AdminPosts from "./pages/admin/Posts";
@@ -35,6 +41,10 @@ import ChatbotWidget from "./components/ChatbotWidget";
 
 const queryClient = new QueryClient();
 
+const AdminRoute = ({ children }: { children: React.ReactNode }) => (
+  <ProtectedRoute>{children}</ProtectedRoute>
+);
+
 const App = () => (
   <HelmetProvider>
     <QueryClientProvider client={queryClient}>
@@ -42,41 +52,46 @@ const App = () => (
         <Toaster />
         <Sonner />
         <BrowserRouter>
-          <Routes>
-            {/* Public Routes */}
-            <Route path="/" element={<Index />} />
-            <Route path="/about" element={<About />} />
-            <Route path="/services" element={<Services />} />
-            <Route path="/services/:slug" element={<ServiceDetail />} />
-            <Route path="/projects" element={<Projects />} />
-            <Route path="/blog" element={<Blog />} />
-            <Route path="/contact" element={<Contact />} />
-            <Route path="/testimonials" element={<Testimonials />} />
-            <Route path="/client-login" element={<ClientLogin />} />
-            <Route path="/client-portal" element={<ClientPortal />} />
+          <AuthProvider>
+            <Routes>
+              {/* Public Routes */}
+              <Route path="/" element={<Index />} />
+              <Route path="/about" element={<About />} />
+              <Route path="/services" element={<Services />} />
+              <Route path="/services/:slug" element={<ServiceDetail />} />
+              <Route path="/projects" element={<Projects />} />
+              <Route path="/blog" element={<Blog />} />
+              <Route path="/contact" element={<Contact />} />
+              <Route path="/testimonials" element={<Testimonials />} />
+              <Route path="/client-login" element={<ClientLogin />} />
+              <Route path="/client-portal" element={<ClientPortal />} />
 
-            {/* Admin Routes */}
-            <Route path="/admin" element={<AdminDashboard />} />
-            <Route path="/admin/pages" element={<AdminPages />} />
-            <Route path="/admin/posts" element={<AdminPosts />} />
-            <Route path="/admin/services" element={<AdminServices />} />
-            <Route path="/admin/projects" element={<AdminProjects />} />
-            <Route path="/admin/testimonials" element={<AdminTestimonials />} />
-            <Route path="/admin/leads" element={<AdminLeads />} />
-            <Route path="/admin/menus" element={<AdminMenus />} />
-            <Route path="/admin/users" element={<AdminUsers />} />
-            <Route path="/admin/activity" element={<AdminActivityLogs />} />
-            <Route path="/admin/backup" element={<AdminBackup />} />
-            <Route path="/admin/settings" element={<AdminSettings />} />
-            <Route path="/admin/invoices" element={<AdminInvoices />} />
-            <Route path="/admin/live-chat" element={<AdminLiveChat />} />
-            <Route path="/admin/chatbot" element={<AdminChatbot />} />
-            <Route path="/admin/email-templates" element={<AdminEmailTemplates />} />
+              {/* Auth Routes */}
+              <Route path="/admin/login" element={<AdminLogin />} />
+              <Route path="/reset-password" element={<ResetPassword />} />
 
-            <Route path="*" element={<NotFound />} />
-          </Routes>
-          {/* Floating Chatbot Widget - shown on public pages */}
-          <ChatbotWidget />
+              {/* Protected Admin Routes */}
+              <Route path="/admin" element={<AdminRoute><AdminDashboard /></AdminRoute>} />
+              <Route path="/admin/pages" element={<AdminRoute><AdminPages /></AdminRoute>} />
+              <Route path="/admin/posts" element={<AdminRoute><AdminPosts /></AdminRoute>} />
+              <Route path="/admin/services" element={<AdminRoute><AdminServices /></AdminRoute>} />
+              <Route path="/admin/projects" element={<AdminRoute><AdminProjects /></AdminRoute>} />
+              <Route path="/admin/testimonials" element={<AdminRoute><AdminTestimonials /></AdminRoute>} />
+              <Route path="/admin/leads" element={<AdminRoute><AdminLeads /></AdminRoute>} />
+              <Route path="/admin/menus" element={<AdminRoute><AdminMenus /></AdminRoute>} />
+              <Route path="/admin/users" element={<AdminRoute><AdminUsers /></AdminRoute>} />
+              <Route path="/admin/activity" element={<AdminRoute><AdminActivityLogs /></AdminRoute>} />
+              <Route path="/admin/backup" element={<AdminRoute><AdminBackup /></AdminRoute>} />
+              <Route path="/admin/settings" element={<AdminRoute><AdminSettings /></AdminRoute>} />
+              <Route path="/admin/invoices" element={<AdminRoute><AdminInvoices /></AdminRoute>} />
+              <Route path="/admin/live-chat" element={<AdminRoute><AdminLiveChat /></AdminRoute>} />
+              <Route path="/admin/chatbot" element={<AdminRoute><AdminChatbot /></AdminRoute>} />
+              <Route path="/admin/email-templates" element={<AdminRoute><AdminEmailTemplates /></AdminRoute>} />
+
+              <Route path="*" element={<NotFound />} />
+            </Routes>
+            <ChatbotWidget />
+          </AuthProvider>
         </BrowserRouter>
       </TooltipProvider>
     </QueryClientProvider>
