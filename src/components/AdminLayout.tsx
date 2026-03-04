@@ -1,9 +1,9 @@
-import { ReactNode } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { ReactNode, useState } from "react";
+import { Link, useNavigate, useLocation } from "react-router-dom";
 import {
   LayoutDashboard, FileText, Newspaper, Briefcase, FolderOpen, MessageSquare,
   Users, Menu as MenuIcon, Settings, Shield, Activity, Database, LogOut, Bell,
-  Receipt, MessagesSquare, Bot, Mail, ChevronDown
+  Receipt, MessagesSquare, Bot, Mail, ChevronDown, ChevronRight, Plus, List
 } from "lucide-react";
 import {
   Sidebar, SidebarContent, SidebarGroup, SidebarGroupContent, SidebarGroupLabel,
@@ -14,22 +14,72 @@ import { useAuth } from "@/contexts/AuthContext";
 import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import logo from "@/assets/logo.png";
 
-const menuItems = [
+interface MenuItem {
+  title: string;
+  url: string;
+  icon: any;
+  children?: { title: string; url: string; icon: any }[];
+}
+
+const menuItems: MenuItem[] = [
   { title: "Dashboard", url: "/admin", icon: LayoutDashboard },
-  { title: "Pages", url: "/admin/pages", icon: FileText },
-  { title: "Posts", url: "/admin/posts", icon: Newspaper },
-  { title: "Services", url: "/admin/services", icon: Briefcase },
-  { title: "Projects", url: "/admin/projects", icon: FolderOpen },
-  { title: "Testimonials", url: "/admin/testimonials", icon: MessageSquare },
+  {
+    title: "Manage Pages", url: "/admin/pages", icon: FileText,
+    children: [
+      { title: "Page List", url: "/admin/pages", icon: List },
+      { title: "Add Page", url: "/admin/pages?new=1", icon: Plus },
+    ],
+  },
+  {
+    title: "Manage Blog", url: "/admin/posts", icon: Newspaper,
+    children: [
+      { title: "Post List", url: "/admin/posts", icon: List },
+      { title: "Add Post", url: "/admin/posts?new=1", icon: Plus },
+    ],
+  },
+  {
+    title: "Manage Services", url: "/admin/services", icon: Briefcase,
+    children: [
+      { title: "Service List", url: "/admin/services", icon: List },
+      { title: "Add Service", url: "/admin/services?new=1", icon: Plus },
+    ],
+  },
+  {
+    title: "Manage Projects", url: "/admin/projects", icon: FolderOpen,
+    children: [
+      { title: "Project List", url: "/admin/projects", icon: List },
+      { title: "Add Project", url: "/admin/projects?new=1", icon: Plus },
+    ],
+  },
+  {
+    title: "Testimonials", url: "/admin/testimonials", icon: MessageSquare,
+    children: [
+      { title: "Testimonial List", url: "/admin/testimonials", icon: List },
+      { title: "Add Testimonial", url: "/admin/testimonials?new=1", icon: Plus },
+    ],
+  },
   { title: "Leads", url: "/admin/leads", icon: Users },
   { title: "Invoices", url: "/admin/invoices", icon: Receipt },
   { title: "Live Chat", url: "/admin/live-chat", icon: MessagesSquare },
   { title: "AI Chatbot", url: "/admin/chatbot", icon: Bot },
   { title: "Email Templates", url: "/admin/email-templates", icon: Mail },
-  { title: "Menus", url: "/admin/menus", icon: MenuIcon },
-  { title: "Users", url: "/admin/users", icon: Shield },
+  {
+    title: "Menus", url: "/admin/menus", icon: MenuIcon,
+    children: [
+      { title: "Header Menu", url: "/admin/menus?type=header", icon: List },
+      { title: "Footer Menu", url: "/admin/menus?type=footer", icon: List },
+    ],
+  },
+  {
+    title: "Users", url: "/admin/users", icon: Shield,
+    children: [
+      { title: "User List", url: "/admin/users", icon: List },
+      { title: "Add User", url: "/admin/users?new=1", icon: Plus },
+    ],
+  },
   { title: "Activity Logs", url: "/admin/activity", icon: Activity },
   { title: "Backup Manager", url: "/admin/backup", icon: Database },
   { title: "Settings", url: "/admin/settings", icon: Settings },
@@ -38,6 +88,7 @@ const menuItems = [
 function AdminSidebar() {
   const { state } = useSidebar();
   const collapsed = state === "collapsed";
+  const location = useLocation();
 
   return (
     <Sidebar collapsible="icon" className="border-r-0">
@@ -51,21 +102,27 @@ function AdminSidebar() {
           <SidebarGroupLabel className="text-sidebar-foreground/50 text-[10px] uppercase tracking-widest">Main Menu</SidebarGroupLabel>
           <SidebarGroupContent>
             <SidebarMenu>
-              {menuItems.map((item) => (
-                <SidebarMenuItem key={item.title}>
-                  <SidebarMenuButton asChild>
-                    <NavLink
-                      to={item.url}
-                      end={item.url === "/admin"}
-                      className="hover:bg-sidebar-accent/50 text-sidebar-foreground/70"
-                      activeClassName="bg-sidebar-accent text-sidebar-primary font-medium"
-                    >
-                      <item.icon className="mr-2 h-4 w-4" />
-                      {!collapsed && <span>{item.title}</span>}
-                    </NavLink>
-                  </SidebarMenuButton>
-                </SidebarMenuItem>
-              ))}
+              {menuItems.map((item) =>
+                item.children && !collapsed ? (
+                  <SidebarMenuItem key={item.title}>
+                    <CollapsibleMenuItem item={item} currentPath={location.pathname} />
+                  </SidebarMenuItem>
+                ) : (
+                  <SidebarMenuItem key={item.title}>
+                    <SidebarMenuButton asChild>
+                      <NavLink
+                        to={item.url}
+                        end={item.url === "/admin"}
+                        className="hover:bg-sidebar-accent/50 text-sidebar-foreground/70"
+                        activeClassName="bg-sidebar-accent text-sidebar-primary font-medium"
+                      >
+                        <item.icon className="mr-2 h-4 w-4" />
+                        {!collapsed && <span>{item.title}</span>}
+                      </NavLink>
+                    </SidebarMenuButton>
+                  </SidebarMenuItem>
+                )
+              )}
             </SidebarMenu>
           </SidebarGroupContent>
         </SidebarGroup>
@@ -74,18 +131,46 @@ function AdminSidebar() {
   );
 }
 
-interface AdminLayoutProps {
-  children: ReactNode;
+function CollapsibleMenuItem({ item, currentPath }: { item: MenuItem; currentPath: string }) {
+  const isActive = currentPath.startsWith(item.url.split("?")[0]);
+  const [open, setOpen] = useState(isActive);
+
+  return (
+    <Collapsible open={open} onOpenChange={setOpen}>
+      <CollapsibleTrigger className="w-full">
+        <div className={`flex items-center gap-2 px-3 py-2 rounded-md text-sm transition-colors ${isActive ? "bg-sidebar-accent text-sidebar-primary font-medium" : "text-sidebar-foreground/70 hover:bg-sidebar-accent/50"}`}>
+          <item.icon className="h-4 w-4" />
+          <span className="flex-1 text-left">{item.title}</span>
+          {open ? <ChevronDown className="h-3 w-3" /> : <ChevronRight className="h-3 w-3" />}
+        </div>
+      </CollapsibleTrigger>
+      <CollapsibleContent>
+        <div className="ml-6 mt-1 space-y-0.5 border-l border-sidebar-border pl-3">
+          {item.children?.map((child) => (
+            <SidebarMenuButton key={child.title} asChild>
+              <NavLink
+                to={child.url}
+                className="text-xs text-sidebar-foreground/60 hover:text-sidebar-foreground hover:bg-sidebar-accent/30 py-1.5"
+                activeClassName="text-sidebar-primary font-medium"
+              >
+                <child.icon className="mr-2 h-3 w-3" />
+                <span>{child.title}</span>
+              </NavLink>
+            </SidebarMenuButton>
+          ))}
+        </div>
+      </CollapsibleContent>
+    </Collapsible>
+  );
 }
+
+interface AdminLayoutProps { children: ReactNode; }
 
 const AdminLayout = ({ children }: AdminLayoutProps) => {
   const { user, profile, roles, signOut } = useAuth();
   const navigate = useNavigate();
 
-  const handleLogout = async () => {
-    await signOut();
-    navigate("/admin/login");
-  };
+  const handleLogout = async () => { await signOut(); navigate("/admin/login"); };
 
   const displayName = profile?.full_name || user?.email?.split("@")[0] || "Admin";
   const initials = displayName.charAt(0).toUpperCase();
@@ -108,9 +193,7 @@ const AdminLayout = ({ children }: AdminLayoutProps) => {
               </button>
               <DropdownMenu>
                 <DropdownMenuTrigger className="flex items-center gap-2 pl-3 border-l border-border outline-none">
-                  <div className="w-8 h-8 rounded-full bg-primary flex items-center justify-center text-primary-foreground text-xs font-bold">
-                    {initials}
-                  </div>
+                  <div className="w-8 h-8 rounded-full bg-primary flex items-center justify-center text-primary-foreground text-xs font-bold">{initials}</div>
                   <div className="hidden sm:block text-left">
                     <span className="text-sm font-medium block leading-tight">{displayName}</span>
                     <span className="text-[10px] text-muted-foreground">{roleLabel}</span>
@@ -118,20 +201,12 @@ const AdminLayout = ({ children }: AdminLayoutProps) => {
                   <ChevronDown size={14} className="text-muted-foreground hidden sm:block" />
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end" className="w-48">
-                  <DropdownMenuItem className="text-xs text-muted-foreground" disabled>
-                    {user?.email}
-                  </DropdownMenuItem>
+                  <DropdownMenuItem className="text-xs text-muted-foreground" disabled>{user?.email}</DropdownMenuItem>
                   <DropdownMenuSeparator />
-                  <DropdownMenuItem asChild>
-                    <Link to="/admin/settings">Settings</Link>
-                  </DropdownMenuItem>
-                  <DropdownMenuItem asChild>
-                    <Link to="/">View Website</Link>
-                  </DropdownMenuItem>
+                  <DropdownMenuItem asChild><Link to="/admin/settings">Settings</Link></DropdownMenuItem>
+                  <DropdownMenuItem asChild><Link to="/">View Website</Link></DropdownMenuItem>
                   <DropdownMenuSeparator />
-                  <DropdownMenuItem onClick={handleLogout} className="text-destructive">
-                    <LogOut size={14} className="mr-2" /> Logout
-                  </DropdownMenuItem>
+                  <DropdownMenuItem onClick={handleLogout} className="text-destructive"><LogOut size={14} className="mr-2" /> Logout</DropdownMenuItem>
                 </DropdownMenuContent>
               </DropdownMenu>
             </div>

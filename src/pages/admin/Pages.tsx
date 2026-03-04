@@ -4,24 +4,10 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
-import { useToast } from "@/hooks/use-toast";
 import AdminLayout from "@/components/AdminLayout";
+import { useAdminTable } from "@/hooks/use-admin-table";
 
-interface Page {
-  id: number;
-  title: string;
-  slug: string;
-  seoTitle: string;
-  metaDescription: string;
-  status: string;
-  updated: string;
-}
-
-interface Block {
-  id: number;
-  type: string;
-  content: string;
-}
+interface Page { id: string; title: string; slug: string; content: string; featured_image: string | null; seo_title: string | null; meta_description: string | null; status: string; blocks: any; created_at: string; updated_at: string; }
 
 const blockTypes = [
   { type: "hero", label: "Hero Section", icon: Layout },
@@ -36,47 +22,36 @@ const blockTypes = [
   { type: "contact", label: "Contact Form", icon: Mail },
 ];
 
-const initialPages: Page[] = [
-  { id: 1, title: "Privacy Policy", slug: "/privacy-policy", seoTitle: "Privacy Policy — Nextzen Softech", metaDescription: "Privacy policy for Nextzen Softech", status: "Published", updated: "Mar 1, 2026" },
-  { id: 2, title: "Terms and Conditions", slug: "/terms", seoTitle: "Terms — Nextzen Softech", metaDescription: "Terms and conditions", status: "Published", updated: "Feb 28, 2026" },
-  { id: 3, title: "Refund Policy", slug: "/refund-policy", seoTitle: "Refund Policy — Nextzen Softech", metaDescription: "Refund policy details", status: "Draft", updated: "Feb 25, 2026" },
-  { id: 4, title: "Careers", slug: "/careers", seoTitle: "Careers — Nextzen Softech", metaDescription: "Join our team", status: "Published", updated: "Feb 20, 2026" },
-];
-
 const AdminPages = () => {
-  const { toast } = useToast();
-  const [pages, setPages] = useState<Page[]>(initialPages);
+  const { data: pages, isLoading, insert, update, remove } = useAdminTable<Page>("pages", "updated_at", false);
   const [open, setOpen] = useState(false);
   const [builderOpen, setBuilderOpen] = useState(false);
   const [editing, setEditing] = useState<Page | null>(null);
-  const [form, setForm] = useState({ title: "", slug: "", seoTitle: "", metaDescription: "", status: "Draft" });
-  const [blocks, setBlocks] = useState<Block[]>([
-    { id: 1, type: "hero", content: "Hero Section — Edit heading and subtext" },
-    { id: 2, type: "text", content: "Page content goes here..." },
-  ]);
+  const [search, setSearch] = useState("");
+  const [form, setForm] = useState({ title: "", slug: "", seo_title: "", meta_description: "", status: "draft", content: "" });
+  const [blocks, setBlocks] = useState<{ id: number; type: string; content: string }[]>([]);
 
-  const handleSave = () => {
+  const handleSave = async () => {
     if (!form.title) return;
     const slug = form.slug || `/${form.title.toLowerCase().replace(/\s+/g, "-")}`;
+    const payload = { ...form, slug };
     if (editing) {
-      setPages(prev => prev.map(p => p.id === editing.id ? { ...p, ...form, slug, updated: "Just now" } : p));
-      toast({ title: "Page updated" });
+      await update({ id: editing.id, ...payload });
     } else {
-      setPages(prev => [...prev, { id: Date.now(), ...form, slug, updated: "Just now" }]);
-      toast({ title: "Page created" });
+      await insert(payload as any);
     }
     resetForm();
   };
 
   const resetForm = () => {
-    setForm({ title: "", slug: "", seoTitle: "", metaDescription: "", status: "Draft" });
+    setForm({ title: "", slug: "", seo_title: "", meta_description: "", status: "draft", content: "" });
     setEditing(null);
     setOpen(false);
   };
 
   const handleEdit = (p: Page) => {
     setEditing(p);
-    setForm({ title: p.title, slug: p.slug, seoTitle: p.seoTitle, metaDescription: p.metaDescription, status: p.status });
+    setForm({ title: p.title, slug: p.slug, seo_title: p.seo_title || "", meta_description: p.meta_description || "", status: p.status, content: p.content || "" });
     setOpen(true);
   };
 
@@ -95,7 +70,7 @@ const AdminPages = () => {
     });
   };
 
-  const removeBlock = (id: number) => setBlocks(prev => prev.filter(b => b.id !== id));
+  const filtered = pages.filter(p => p.title.toLowerCase().includes(search.toLowerCase()));
 
   return (
     <AdminLayout>
@@ -112,31 +87,16 @@ const AdminPages = () => {
                 <Button variant="accent"><Plus size={16} /> New Page</Button>
               </DialogTrigger>
               <DialogContent className="max-w-lg">
-                <DialogHeader>
-                  <DialogTitle>{editing ? "Edit Page" : "Create Page"}</DialogTitle>
-                </DialogHeader>
+                <DialogHeader><DialogTitle>{editing ? "Edit Page" : "Create Page"}</DialogTitle></DialogHeader>
                 <div className="space-y-4 mt-2">
-                  <div>
-                    <label className="text-sm font-medium mb-1.5 block">Page Title *</label>
-                    <Input value={form.title} onChange={e => setForm(f => ({ ...f, title: e.target.value }))} placeholder="e.g. Privacy Policy" />
-                  </div>
-                  <div>
-                    <label className="text-sm font-medium mb-1.5 block">Slug</label>
-                    <Input value={form.slug} onChange={e => setForm(f => ({ ...f, slug: e.target.value }))} placeholder="/privacy-policy (auto-generated)" />
-                  </div>
-                  <div>
-                    <label className="text-sm font-medium mb-1.5 block">SEO Title</label>
-                    <Input value={form.seoTitle} onChange={e => setForm(f => ({ ...f, seoTitle: e.target.value }))} placeholder="SEO title for search engines" />
-                  </div>
-                  <div>
-                    <label className="text-sm font-medium mb-1.5 block">Meta Description</label>
-                    <Textarea value={form.metaDescription} onChange={e => setForm(f => ({ ...f, metaDescription: e.target.value }))} rows={2} placeholder="Description for search results" />
-                  </div>
-                  <div>
-                    <label className="text-sm font-medium mb-1.5 block">Status</label>
+                  <div><label className="text-sm font-medium mb-1.5 block">Page Title *</label><Input value={form.title} onChange={e => setForm(f => ({ ...f, title: e.target.value }))} placeholder="e.g. Privacy Policy" /></div>
+                  <div><label className="text-sm font-medium mb-1.5 block">Slug</label><Input value={form.slug} onChange={e => setForm(f => ({ ...f, slug: e.target.value }))} placeholder="/privacy-policy (auto-generated)" /></div>
+                  <div><label className="text-sm font-medium mb-1.5 block">Content</label><Textarea value={form.content} onChange={e => setForm(f => ({ ...f, content: e.target.value }))} rows={5} placeholder="Page content..." /></div>
+                  <div><label className="text-sm font-medium mb-1.5 block">SEO Title</label><Input value={form.seo_title} onChange={e => setForm(f => ({ ...f, seo_title: e.target.value }))} placeholder="SEO title for search engines" /></div>
+                  <div><label className="text-sm font-medium mb-1.5 block">Meta Description</label><Textarea value={form.meta_description} onChange={e => setForm(f => ({ ...f, meta_description: e.target.value }))} rows={2} placeholder="Description for search results" /></div>
+                  <div><label className="text-sm font-medium mb-1.5 block">Status</label>
                     <select value={form.status} onChange={e => setForm(f => ({ ...f, status: e.target.value }))} className="w-full h-10 rounded-md border border-input bg-background px-3 text-sm">
-                      <option>Draft</option>
-                      <option>Published</option>
+                      <option value="draft">Draft</option><option value="published">Published</option>
                     </select>
                   </div>
                   <Button variant="accent" onClick={handleSave} className="w-full">{editing ? "Update" : "Create"} Page</Button>
@@ -149,33 +109,19 @@ const AdminPages = () => {
         {/* Page Builder Dialog */}
         <Dialog open={builderOpen} onOpenChange={setBuilderOpen}>
           <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
-            <DialogHeader>
-              <DialogTitle>Page Builder — Drag & Drop</DialogTitle>
-            </DialogHeader>
+            <DialogHeader><DialogTitle>Page Builder — Drag & Drop</DialogTitle></DialogHeader>
             <div className="grid grid-cols-[200px_1fr] gap-6 mt-4">
-              {/* Block Palette */}
               <div className="space-y-2">
                 <h4 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-3">Add Blocks</h4>
                 {blockTypes.map(({ type, label, icon: Icon }) => (
-                  <button
-                    key={type}
-                    onClick={() => addBlock(type)}
-                    className="w-full flex items-center gap-2 p-2.5 rounded-lg border border-border bg-muted/30 hover:bg-muted text-sm font-medium transition-colors text-left"
-                  >
-                    <Icon size={16} className="text-accent shrink-0" />
-                    {label}
+                  <button key={type} onClick={() => addBlock(type)} className="w-full flex items-center gap-2 p-2.5 rounded-lg border border-border bg-muted/30 hover:bg-muted text-sm font-medium transition-colors text-left">
+                    <Icon size={16} className="text-accent shrink-0" />{label}
                   </button>
                 ))}
               </div>
-
-              {/* Canvas */}
               <div className="space-y-3 min-h-[400px]">
-                <h4 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-3">Page Layout (Live Preview)</h4>
-                {blocks.length === 0 && (
-                  <div className="border-2 border-dashed border-border rounded-xl p-12 text-center text-muted-foreground">
-                    Click blocks on the left to add sections
-                  </div>
-                )}
+                <h4 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-3">Page Layout</h4>
+                {blocks.length === 0 && <div className="border-2 border-dashed border-border rounded-xl p-12 text-center text-muted-foreground">Click blocks on the left to add sections</div>}
                 {blocks.map((block, idx) => {
                   const bt = blockTypes.find(b => b.type === block.type);
                   const Icon = bt?.icon || Type;
@@ -187,27 +133,13 @@ const AdminPages = () => {
                       </div>
                       <GripVertical size={16} className="text-muted-foreground mt-1" />
                       <div className="flex-1">
-                        <div className="flex items-center gap-2 mb-1">
-                          <Icon size={14} className="text-accent" />
-                          <span className="text-xs font-semibold uppercase tracking-wider text-accent">{bt?.label}</span>
-                        </div>
-                        <Input
-                          value={block.content}
-                          onChange={e => setBlocks(prev => prev.map(b => b.id === block.id ? { ...b, content: e.target.value } : b))}
-                          className="text-sm border-0 bg-transparent p-0 h-auto focus-visible:ring-0"
-                        />
+                        <div className="flex items-center gap-2 mb-1"><Icon size={14} className="text-accent" /><span className="text-xs font-semibold uppercase tracking-wider text-accent">{bt?.label}</span></div>
+                        <Input value={block.content} onChange={e => setBlocks(prev => prev.map(b => b.id === block.id ? { ...b, content: e.target.value } : b))} className="text-sm border-0 bg-transparent p-0 h-auto focus-visible:ring-0" />
                       </div>
-                      <button onClick={() => removeBlock(block.id)} className="p-1 rounded hover:bg-destructive/10 opacity-0 group-hover:opacity-100 transition-opacity">
-                        <Trash2 size={14} className="text-destructive" />
-                      </button>
+                      <button onClick={() => setBlocks(prev => prev.filter(b => b.id !== block.id))} className="p-1 rounded hover:bg-destructive/10 opacity-0 group-hover:opacity-100 transition-opacity"><Trash2 size={14} className="text-destructive" /></button>
                     </div>
                   );
                 })}
-                {blocks.length > 0 && (
-                  <div className="pt-4">
-                    <Button variant="accent" onClick={() => { setBuilderOpen(false); toast({ title: "Page layout saved" }); }}>Save Layout</Button>
-                  </div>
-                )}
               </div>
             </div>
           </DialogContent>
@@ -215,43 +147,31 @@ const AdminPages = () => {
 
         {/* Pages Table */}
         <div className="bg-card rounded-xl border border-border">
-          <div className="p-4 border-b border-border">
-            <div className="relative max-w-xs">
-              <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
-              <Input placeholder="Search pages..." className="pl-9" />
-            </div>
-          </div>
+          <div className="p-4 border-b border-border"><div className="relative max-w-xs"><Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" /><Input value={search} onChange={e => setSearch(e.target.value)} placeholder="Search pages..." className="pl-9" /></div></div>
           <div className="overflow-x-auto">
             <table className="w-full">
-              <thead>
-                <tr className="border-b border-border">
-                  <th className="text-left text-xs font-medium text-muted-foreground p-4">Title</th>
-                  <th className="text-left text-xs font-medium text-muted-foreground p-4">Slug</th>
-                  <th className="text-left text-xs font-medium text-muted-foreground p-4">SEO Title</th>
-                  <th className="text-left text-xs font-medium text-muted-foreground p-4">Status</th>
-                  <th className="text-left text-xs font-medium text-muted-foreground p-4">Updated</th>
-                  <th className="text-left text-xs font-medium text-muted-foreground p-4">Actions</th>
-                </tr>
-              </thead>
+              <thead><tr className="border-b border-border">
+                <th className="text-left text-xs font-medium text-muted-foreground p-4">Title</th>
+                <th className="text-left text-xs font-medium text-muted-foreground p-4">Slug</th>
+                <th className="text-left text-xs font-medium text-muted-foreground p-4">Status</th>
+                <th className="text-left text-xs font-medium text-muted-foreground p-4">Updated</th>
+                <th className="text-left text-xs font-medium text-muted-foreground p-4">Actions</th>
+              </tr></thead>
               <tbody>
-                {pages.map((page) => (
+                {isLoading ? (
+                  <tr><td colSpan={5} className="p-8 text-center text-sm text-muted-foreground">Loading...</td></tr>
+                ) : filtered.length === 0 ? (
+                  <tr><td colSpan={5} className="p-8 text-center text-sm text-muted-foreground">No pages yet. Create your first page.</td></tr>
+                ) : filtered.map((page) => (
                   <tr key={page.id} className="border-b border-border last:border-0 hover:bg-muted/30 transition-colors">
                     <td className="p-4 text-sm font-medium">{page.title}</td>
                     <td className="p-4 text-sm text-muted-foreground font-mono text-xs">{page.slug}</td>
-                    <td className="p-4 text-sm text-muted-foreground max-w-xs truncate">{page.seoTitle}</td>
-                    <td className="p-4">
-                      <span className={`text-xs px-2 py-1 rounded-full font-medium ${page.status === "Published" ? "bg-green-100 text-green-700" : "bg-yellow-100 text-yellow-700"}`}>
-                        {page.status}
-                      </span>
-                    </td>
-                    <td className="p-4 text-sm text-muted-foreground">{page.updated}</td>
-                    <td className="p-4">
-                      <div className="flex gap-1">
-                        <button className="p-1.5 rounded hover:bg-muted transition-colors"><Eye size={14} className="text-muted-foreground" /></button>
-                        <button onClick={() => handleEdit(page)} className="p-1.5 rounded hover:bg-muted transition-colors"><Edit size={14} className="text-muted-foreground" /></button>
-                        <button onClick={() => { setPages(prev => prev.filter(x => x.id !== page.id)); toast({ title: "Page deleted" }); }} className="p-1.5 rounded hover:bg-destructive/10 transition-colors"><Trash2 size={14} className="text-destructive" /></button>
-                      </div>
-                    </td>
+                    <td className="p-4"><span className={`text-xs px-2 py-1 rounded-full font-medium ${page.status === "published" ? "bg-green-100 text-green-700" : "bg-yellow-100 text-yellow-700"}`}>{page.status}</span></td>
+                    <td className="p-4 text-sm text-muted-foreground">{new Date(page.updated_at).toLocaleDateString()}</td>
+                    <td className="p-4"><div className="flex gap-1">
+                      <button onClick={() => handleEdit(page)} className="p-1.5 rounded hover:bg-muted transition-colors"><Edit size={14} className="text-muted-foreground" /></button>
+                      <button onClick={() => remove(page.id)} className="p-1.5 rounded hover:bg-destructive/10 transition-colors"><Trash2 size={14} className="text-destructive" /></button>
+                    </div></td>
                   </tr>
                 ))}
               </tbody>
