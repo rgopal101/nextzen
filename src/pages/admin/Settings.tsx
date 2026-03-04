@@ -1,11 +1,55 @@
+import { useState, useEffect } from "react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
 import { Save } from "lucide-react";
+import { useToast } from "@/hooks/use-toast";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { supabase } from "@/integrations/supabase/client";
 import AdminLayout from "@/components/AdminLayout";
 
 const AdminSettings = () => {
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
+
+  // Load all settings
+  const { data: allSettings = {} } = useQuery({
+    queryKey: ["site-settings"],
+    queryFn: async () => {
+      const { data } = await supabase.from("site_settings").select("*");
+      const map: Record<string, any> = {};
+      (data || []).forEach((s: any) => { map[s.key] = s.value; });
+      return map;
+    },
+  });
+
+  const [website, setWebsite] = useState<any>({});
+  const [seo, setSeo] = useState<any>({});
+  const [scripts, setScripts] = useState<any>({});
+
+  useEffect(() => {
+    if (allSettings.website) setWebsite(allSettings.website);
+    if (allSettings.seo) setSeo(allSettings.seo);
+    if (allSettings.scripts) setScripts(allSettings.scripts);
+  }, [allSettings]);
+
+  const saveSetting = useMutation({
+    mutationFn: async ({ key, value }: { key: string; value: any }) => {
+      const { error } = await supabase.from("site_settings").upsert({ key, value }, { onConflict: "key" });
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["site-settings"] });
+      toast({ title: "Settings saved" });
+    },
+    onError: (err: any) => toast({ title: "Error", description: err.message, variant: "destructive" }),
+  });
+
+  const wSet = (k: string, v: string) => setWebsite((p: any) => ({ ...p, [k]: v }));
+  const sSet = (k: string, v: string) => setSeo((p: any) => ({ ...p, [k]: v }));
+  const scSet = (k: string, v: string) => setScripts((p: any) => ({ ...p, [k]: v }));
+
   return (
     <AdminLayout>
       <div className="space-y-6">
@@ -19,164 +63,76 @@ const AdminSettings = () => {
             <TabsTrigger value="website">Website</TabsTrigger>
             <TabsTrigger value="seo">SEO</TabsTrigger>
             <TabsTrigger value="scripts">Scripts</TabsTrigger>
-            <TabsTrigger value="media">Media</TabsTrigger>
           </TabsList>
 
           <TabsContent value="website" className="mt-6">
             <div className="bg-card rounded-xl p-6 border border-border space-y-5">
               <h3 className="font-display font-semibold">General</h3>
               <div className="grid sm:grid-cols-2 gap-4">
-                <div>
-                  <label className="text-sm font-medium mb-1.5 block">Site Title</label>
-                  <Input defaultValue="Nextzen Softech" />
-                </div>
-                <div>
-                  <label className="text-sm font-medium mb-1.5 block">Tagline</label>
-                  <Input defaultValue="Creating Impact With Every Click" />
-                </div>
+                <div><label className="text-sm font-medium mb-1.5 block">Site Title</label><Input value={website.site_title || ""} onChange={e => wSet("site_title", e.target.value)} /></div>
+                <div><label className="text-sm font-medium mb-1.5 block">Tagline</label><Input value={website.tagline || ""} onChange={e => wSet("tagline", e.target.value)} /></div>
               </div>
               <div className="grid sm:grid-cols-2 gap-4">
-                <div>
-                  <label className="text-sm font-medium mb-1.5 block">Logo Upload</label>
-                  <Input type="file" accept="image/*" />
-                </div>
-                <div>
-                  <label className="text-sm font-medium mb-1.5 block">Favicon Upload</label>
-                  <Input type="file" accept="image/*" />
-                </div>
+                <div><label className="text-sm font-medium mb-1.5 block">Logo URL</label><Input value={website.logo_url || ""} onChange={e => wSet("logo_url", e.target.value)} /></div>
+                <div><label className="text-sm font-medium mb-1.5 block">Favicon URL</label><Input value={website.favicon_url || ""} onChange={e => wSet("favicon_url", e.target.value)} /></div>
               </div>
-              <div>
-                <label className="text-sm font-medium mb-1.5 block">Footer Text</label>
-                <Input defaultValue="© 2026 Nextzen Softech. All rights reserved." />
-              </div>
+              <div><label className="text-sm font-medium mb-1.5 block">Footer Text</label><Input value={website.footer_text || ""} onChange={e => wSet("footer_text", e.target.value)} /></div>
             </div>
 
             <div className="bg-card rounded-xl p-6 border border-border space-y-5 mt-6">
               <h3 className="font-display font-semibold">Contact Info</h3>
-              <div>
-                <label className="text-sm font-medium mb-1.5 block">Office Address</label>
-                <Textarea defaultValue="Nextzen Softech, Digital Hub, India" rows={2} />
-              </div>
+              <div><label className="text-sm font-medium mb-1.5 block">Office Address</label><Textarea value={website.address || ""} onChange={e => wSet("address", e.target.value)} rows={2} /></div>
               <div className="grid sm:grid-cols-2 gap-4">
-                <div>
-                  <label className="text-sm font-medium mb-1.5 block">Contact Email</label>
-                  <Input defaultValue="info@nextzensoftech.com" />
-                </div>
-                <div>
-                  <label className="text-sm font-medium mb-1.5 block">Phone</label>
-                  <Input defaultValue="+91-000-000-0000" />
-                </div>
+                <div><label className="text-sm font-medium mb-1.5 block">Contact Email</label><Input value={website.email || ""} onChange={e => wSet("email", e.target.value)} /></div>
+                <div><label className="text-sm font-medium mb-1.5 block">Phone</label><Input value={website.phone || ""} onChange={e => wSet("phone", e.target.value)} /></div>
               </div>
-              <div>
-                <label className="text-sm font-medium mb-1.5 block">Google Map Embed URL</label>
-                <Input placeholder="https://www.google.com/maps/embed?pb=..." />
-              </div>
+              <div><label className="text-sm font-medium mb-1.5 block">Google Map Embed URL</label><Input value={website.map_url || ""} onChange={e => wSet("map_url", e.target.value)} /></div>
             </div>
 
             <div className="bg-card rounded-xl p-6 border border-border space-y-5 mt-6">
               <h3 className="font-display font-semibold">Social Links</h3>
               <div className="grid sm:grid-cols-2 gap-4">
-                {["Facebook", "Instagram", "LinkedIn", "Twitter", "YouTube"].map((s) => (
+                {["facebook", "instagram", "linkedin", "twitter", "youtube"].map((s) => (
                   <div key={s}>
-                    <label className="text-sm font-medium mb-1.5 block">{s}</label>
-                    <Input placeholder={`https://${s.toLowerCase()}.com/...`} />
+                    <label className="text-sm font-medium mb-1.5 block capitalize">{s}</label>
+                    <Input value={website[s] || ""} onChange={e => wSet(s, e.target.value)} placeholder={`https://${s}.com/...`} />
                   </div>
                 ))}
               </div>
             </div>
 
             <div className="mt-6">
-              <Button variant="accent"><Save size={16} /> Save Settings</Button>
+              <Button variant="accent" onClick={() => saveSetting.mutate({ key: "website", value: website })}><Save size={16} /> Save Settings</Button>
             </div>
           </TabsContent>
 
           <TabsContent value="seo" className="mt-6 space-y-6">
             <div className="bg-card rounded-xl p-6 border border-border space-y-5">
               <h3 className="font-display font-semibold">SEO Settings</h3>
-              <div>
-                <label className="text-sm font-medium mb-1.5 block">Default SEO Title</label>
-                <Input defaultValue="Nextzen Softech — Digital Agency" />
-              </div>
-              <div>
-                <label className="text-sm font-medium mb-1.5 block">Meta Description</label>
-                <Textarea defaultValue="Leading digital agency offering web development, mobile apps, SEO, and digital marketing services." rows={3} />
-              </div>
-              <div>
-                <label className="text-sm font-medium mb-1.5 block">Keywords</label>
-                <Input defaultValue="web development, mobile apps, SEO, digital marketing" />
-              </div>
-              <div>
-                <label className="text-sm font-medium mb-1.5 block">Open Graph Image</label>
-                <Input type="file" accept="image/*" />
-              </div>
+              <div><label className="text-sm font-medium mb-1.5 block">Default SEO Title</label><Input value={seo.default_title || ""} onChange={e => sSet("default_title", e.target.value)} /></div>
+              <div><label className="text-sm font-medium mb-1.5 block">Meta Description</label><Textarea value={seo.meta_description || ""} onChange={e => sSet("meta_description", e.target.value)} rows={3} /></div>
+              <div><label className="text-sm font-medium mb-1.5 block">Keywords</label><Input value={seo.keywords || ""} onChange={e => sSet("keywords", e.target.value)} /></div>
               <div className="grid sm:grid-cols-2 gap-4">
-                <div>
-                  <label className="text-sm font-medium mb-1.5 block">Google Verification</label>
-                  <Input placeholder="Verification code" />
-                </div>
-                <div>
-                  <label className="text-sm font-medium mb-1.5 block">Bing Verification</label>
-                  <Input placeholder="Verification code" />
-                </div>
+                <div><label className="text-sm font-medium mb-1.5 block">Google Verification</label><Input value={seo.google_verification || ""} onChange={e => sSet("google_verification", e.target.value)} /></div>
+                <div><label className="text-sm font-medium mb-1.5 block">Bing Verification</label><Input value={seo.bing_verification || ""} onChange={e => sSet("bing_verification", e.target.value)} /></div>
               </div>
             </div>
 
             <div className="bg-card rounded-xl p-6 border border-border space-y-5">
-              <h3 className="font-display font-semibold">Sitemap & Robots</h3>
-              <div className="flex items-center justify-between p-3 rounded-lg bg-muted/30 border border-border">
-                <div>
-                  <div className="text-sm font-medium">Auto-generate sitemap.xml</div>
-                  <div className="text-xs text-muted-foreground">Automatically create and update sitemap</div>
-                </div>
-                <label className="relative inline-flex items-center cursor-pointer">
-                  <input type="checkbox" defaultChecked className="sr-only peer" />
-                  <div className="w-11 h-6 bg-muted rounded-full peer-checked:bg-accent transition-colors after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-background after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:after:translate-x-full" />
-                </label>
-              </div>
-              <div>
-                <label className="text-sm font-medium mb-1.5 block">Robots.txt Editor</label>
-                <Textarea defaultValue={"User-agent: *\nAllow: /\n\nSitemap: https://nextzensoftech.com/sitemap.xml"} rows={6} className="font-mono text-xs" />
-              </div>
+              <h3 className="font-display font-semibold">Robots.txt</h3>
+              <div><Textarea value={seo.robots_txt || "User-agent: *\nAllow: /\n\nSitemap: https://nextzensoftech.com/sitemap.xml"} onChange={e => sSet("robots_txt", e.target.value)} rows={6} className="font-mono text-xs" /></div>
             </div>
 
-            <Button variant="accent"><Save size={16} /> Save SEO Settings</Button>
+            <Button variant="accent" onClick={() => saveSetting.mutate({ key: "seo", value: seo })}><Save size={16} /> Save SEO Settings</Button>
           </TabsContent>
 
           <TabsContent value="scripts" className="mt-6">
             <div className="bg-card rounded-xl p-6 border border-border space-y-5">
               <h3 className="font-display font-semibold">Scripts Manager</h3>
-              <div>
-                <label className="text-sm font-medium mb-1.5 block">Head Scripts</label>
-                <Textarea placeholder="Paste scripts to be added in <head>" rows={4} className="font-mono text-xs" />
-              </div>
-              <div>
-                <label className="text-sm font-medium mb-1.5 block">Body Scripts</label>
-                <Textarea placeholder="Paste scripts to be added after <body>" rows={4} className="font-mono text-xs" />
-              </div>
-              <div>
-                <label className="text-sm font-medium mb-1.5 block">Footer Scripts</label>
-                <Textarea placeholder="Paste scripts before </body>" rows={4} className="font-mono text-xs" />
-              </div>
-              <Button variant="accent"><Save size={16} /> Save Scripts</Button>
-            </div>
-          </TabsContent>
-
-          <TabsContent value="media" className="mt-6">
-            <div className="bg-card rounded-xl p-6 border border-border space-y-5">
-              <h3 className="font-display font-semibold">Media Manager</h3>
-              <div className="flex items-center gap-4">
-                <Button variant="accent">Upload Files</Button>
-                <div className="relative flex-1 max-w-xs">
-                  <Input placeholder="Search files..." />
-                </div>
-              </div>
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mt-4">
-                {Array.from({ length: 8 }).map((_, i) => (
-                  <div key={i} className="aspect-square rounded-lg bg-muted border border-border flex items-center justify-center">
-                    <span className="text-xs text-muted-foreground">No files</span>
-                  </div>
-                ))}
-              </div>
+              <div><label className="text-sm font-medium mb-1.5 block">Head Scripts</label><Textarea value={scripts.head || ""} onChange={e => scSet("head", e.target.value)} rows={4} className="font-mono text-xs" placeholder="Scripts for <head>" /></div>
+              <div><label className="text-sm font-medium mb-1.5 block">Body Scripts</label><Textarea value={scripts.body || ""} onChange={e => scSet("body", e.target.value)} rows={4} className="font-mono text-xs" placeholder="Scripts after <body>" /></div>
+              <div><label className="text-sm font-medium mb-1.5 block">Footer Scripts</label><Textarea value={scripts.footer || ""} onChange={e => scSet("footer", e.target.value)} rows={4} className="font-mono text-xs" placeholder="Scripts before </body>" /></div>
+              <Button variant="accent" onClick={() => saveSetting.mutate({ key: "scripts", value: scripts })}><Save size={16} /> Save Scripts</Button>
             </div>
           </TabsContent>
         </Tabs>
