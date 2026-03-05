@@ -17,7 +17,22 @@ const stats = [
 ];
 
 const techStack = [
-  "React", "Next.js", "Node.js", "TypeScript", "Flutter", "AWS", "MongoDB", "PostgreSQL", "Figma", "Tailwind CSS", "Python", "WordPress",
+  { name: "React", icon: "⚛️" },
+  { name: "Next.js", icon: "▲" },
+  { name: "Node.js", icon: "🟢" },
+  { name: "TypeScript", icon: "🔷" },
+  { name: "Flutter", icon: "💙" },
+  { name: "AWS", icon: "☁️" },
+  { name: "MongoDB", icon: "🍃" },
+  { name: "PostgreSQL", icon: "🐘" },
+  { name: "Figma", icon: "🎨" },
+  { name: "Tailwind CSS", icon: "🌊" },
+  { name: "Python", icon: "🐍" },
+  { name: "WordPress", icon: "📝" },
+  { name: "Firebase", icon: "🔥" },
+  { name: "Docker", icon: "🐳" },
+  { name: "Git", icon: "🔀" },
+  { name: "GraphQL", icon: "◆" },
 ];
 
 const Index = () => {
@@ -172,7 +187,10 @@ const Index = () => {
           <h2 className="font-display text-3xl md:text-4xl font-bold mt-2 mb-10">Our Technology Stack</h2>
           <div className="flex flex-wrap justify-center gap-3">
             {techStack.map((tech) => (
-              <span key={tech} className="px-5 py-2.5 rounded-full bg-card border border-border text-sm font-medium hover:border-accent hover:text-accent transition-colors cursor-default">{tech}</span>
+              <span key={tech.name} className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-card border border-border text-sm font-medium hover:border-accent hover:text-accent transition-colors cursor-default">
+                <span className="text-lg">{tech.icon}</span>
+                {tech.name}
+              </span>
             ))}
           </div>
         </div>
