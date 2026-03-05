@@ -41,6 +41,7 @@ import AdminInvoices from "./pages/admin/Invoices";
 import AdminLiveChat from "./pages/admin/LiveChat";
 import AdminChatbot from "./pages/admin/Chatbot";
 import AdminEmailTemplates from "./pages/admin/EmailTemplates";
+import PageDetails from "./pages/PageDetails";
 import NotFound from "./pages/NotFound";
 import ChatbotWidget from "./components/ChatbotWidget";
 
@@ -109,6 +110,7 @@ const App = () => (
               <Route path="/admin/chatbot" element={<AdminRoute><AdminChatbot /></AdminRoute>} />
               <Route path="/admin/email-templates" element={<AdminRoute><AdminEmailTemplates /></AdminRoute>} />
 
+              <Route path="/page/:slug" element={<PageDetails />} />
               <Route path="*" element={<NotFound />} />
             </Routes>
             <ChatbotWidget />

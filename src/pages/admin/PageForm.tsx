@@ -1,12 +1,14 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import { Save, Send, X, Eye } from "lucide-react";
+import { Save, Send, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import AdminLayout from "@/components/AdminLayout";
 import { AdminBreadcrumb } from "@/components/AdminBreadcrumb";
 import { useAdminTable } from "@/hooks/use-admin-table";
+import ReactQuill from "react-quill-new";
+import "react-quill-new/dist/quill.snow.css";
 
 interface Page { id: string; title: string; slug: string; content: string; featured_image: string | null; seo_title: string | null; meta_description: string | null; status: string; blocks: any; created_at: string; updated_at: string; }
 
@@ -39,6 +41,19 @@ const PageForm = () => {
 
   const set = (key: string, val: string) => setForm(f => ({ ...f, [key]: val }));
 
+  const quillModules = useMemo(() => ({
+    toolbar: [
+      [{ header: [1, 2, 3, 4, 5, 6, false] }],
+      ["bold", "italic", "underline", "strike"],
+      [{ list: "ordered" }, { list: "bullet" }],
+      [{ align: [] }],
+      ["blockquote", "code-block"],
+      ["link", "image"],
+      [{ color: [] }, { background: [] }],
+      ["clean"],
+    ],
+  }), []);
+
   return (
     <AdminLayout>
       <AdminBreadcrumb items={[{ label: "Manage Pages", href: "/admin/pages" }, { label: isEdit ? "Edit Page" : "Add Page" }]} />
@@ -53,9 +68,21 @@ const PageForm = () => {
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <div className="lg:col-span-2 space-y-6">
           <div className="bg-card rounded-xl border border-border p-6 space-y-4">
-            <div><label className="text-sm font-medium mb-1.5 block">Page Title *</label><Input value={form.title} onChange={e => set("title", e.target.value)} placeholder="Enter page title" className="text-lg" /></div>
+            <div><label className="text-sm font-medium mb-1.5 block">Page Title *</label><Input value={form.title} onChange={e => { set("title", e.target.value); if (!isEdit) set("slug", e.target.value.toLowerCase().replace(/\s+/g, "-").replace(/[^a-z0-9-]/g, "")); }} placeholder="Enter page title" className="text-lg" /></div>
             <div><label className="text-sm font-medium mb-1.5 block">Slug</label><Input value={form.slug} onChange={e => set("slug", e.target.value)} placeholder="auto-generated-from-title" /></div>
-            <div><label className="text-sm font-medium mb-1.5 block">Content</label><Textarea value={form.content} onChange={e => set("content", e.target.value)} rows={16} placeholder="Write your page content here..." className="font-mono text-sm" /></div>
+            <div>
+              <label className="text-sm font-medium mb-1.5 block">Content</label>
+              <div className="bg-background rounded-md border border-input">
+                <ReactQuill
+                  theme="snow"
+                  value={form.content}
+                  onChange={(val) => set("content", val)}
+                  modules={quillModules}
+                  placeholder="Write your page content here..."
+                  style={{ minHeight: 300 }}
+                />
+              </div>
+            </div>
           </div>
         </div>
         <div className="space-y-6">
