@@ -1,11 +1,21 @@
 import { Link } from "react-router-dom";
 import { Facebook, Instagram, Linkedin, Twitter, Youtube, Mail, Phone, MapPin } from "lucide-react";
 import { useSiteSettings } from "@/hooks/use-site-settings";
+import { useQuery } from "@tanstack/react-query";
+import { supabase } from "@/integrations/supabase/client";
 import logo from "@/assets/logo.png";
 
 const Footer = () => {
   const { data: settings } = useSiteSettings();
   const website = settings?.website || {};
+
+  const { data: services = [] } = useQuery({
+    queryKey: ["footer-services"],
+    queryFn: async () => {
+      const { data } = await supabase.from("services").select("title, slug").eq("status", "active").order("sort_order").limit(6);
+      return data || [];
+    },
+  });
 
   const socialLinks = [
     { icon: Facebook, key: "facebook" },
@@ -47,9 +57,9 @@ const Footer = () => {
           <div>
             <h4 className="font-display font-semibold text-lg mb-4">Services</h4>
             <ul className="space-y-2.5">
-              {["Website Development", "Web Applications", "Mobile App Development", "SEO Services", "Digital Marketing", "UI/UX Design"].map((item) => (
-                <li key={item}>
-                  <Link to="/services" className="text-sm text-primary-foreground/70 hover:text-accent transition-colors">{item}</Link>
+              {services.map((s: any) => (
+                <li key={s.slug}>
+                  <Link to={`/services/${s.slug}`} className="text-sm text-primary-foreground/70 hover:text-accent transition-colors">{s.title}</Link>
                 </li>
               ))}
             </ul>
@@ -80,8 +90,10 @@ const Footer = () => {
             <a href="https://nextzensoftech.com/" className="text-accent hover:underline" target="_blank" rel="noopener noreferrer">Nextzen Softech</a>
           </p>
           <div className="flex gap-4 text-xs text-primary-foreground/50">
-            <Link to="/privacy-policy" className="hover:text-accent transition-colors">Privacy Policy</Link>
-            <Link to="/terms" className="hover:text-accent transition-colors">Terms & Conditions</Link>
+            <Link to="/page/privacy-policy" className="hover:text-accent transition-colors">Privacy Policy</Link>
+            <Link to="/page/terms-and-conditions" className="hover:text-accent transition-colors">Terms & Conditions</Link>
+            <Link to="/page/refund-policy" className="hover:text-accent transition-colors">Refund Policy</Link>
+            <Link to="/page/disclaimer" className="hover:text-accent transition-colors">Disclaimer</Link>
           </div>
         </div>
       </div>
