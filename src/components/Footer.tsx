@@ -108,15 +108,18 @@ const Footer = () => {
           </FooterToggle>
         </div>
 
-        <div className="border-t border-primary-foreground/10 mt-12 pt-6 flex flex-col md:flex-row justify-between items-center gap-4">
+        <div className="border-t border-primary-foreground/10 mt-12 pt-6 flex flex-col items-center gap-4 text-center">
           <p className="text-xs text-primary-foreground/50">
             {website.footer_text || "© 2026 Nextzen Softech."} Design & Developed by{" "}
             <a href="https://nextzensoftech.com/" className="text-accent hover:underline" target="_blank" rel="noopener noreferrer">Nextzen Softech</a>
           </p>
-          <div className="flex flex-wrap justify-center gap-4 text-xs text-primary-foreground/50">
+          <div className="flex flex-wrap justify-center gap-x-4 gap-y-1 text-xs text-primary-foreground/50">
             <Link to="/page/privacy-policy" className="hover:text-accent transition-colors">Privacy Policy</Link>
+            <span className="hidden sm:inline text-primary-foreground/20">|</span>
             <Link to="/page/terms-and-conditions" className="hover:text-accent transition-colors">Terms & Conditions</Link>
+            <span className="hidden sm:inline text-primary-foreground/20">|</span>
             <Link to="/page/refund-policy" className="hover:text-accent transition-colors">Refund Policy</Link>
+            <span className="hidden sm:inline text-primary-foreground/20">|</span>
             <Link to="/page/disclaimer" className="hover:text-accent transition-colors">Disclaimer</Link>
           </div>
         </div>
