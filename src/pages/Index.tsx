@@ -48,9 +48,9 @@ const MobileSlider = ({ children, itemCount }: { children: React.ReactNode[]; it
       {/* Mobile slider */}
       <div className="md:hidden">
         <div className="overflow-hidden" ref={emblaRef}>
-          <div className="flex gap-4">
+          <div className="flex items-stretch gap-4">
             {children.map((child, i) => (
-              <div key={i} className="flex-[0_0_85%] min-w-0">{child}</div>
+              <div key={i} className="flex-[0_0_85%] min-w-0 h-auto [&>*]:h-full">{child}</div>
             ))}
           </div>
         </div>
@@ -282,7 +282,7 @@ const Index = () => {
                   {chunks.map((chunk, idx) => (
                     <div key={idx} className="grid grid-cols-3 gap-3">
                       {chunk.map((tech) => (
-                        <div key={tech.name} className="flex flex-col items-center gap-2 py-4 px-2 rounded-xl bg-card border border-border">
+                        <div key={tech.name} className="flex flex-col items-center gap-2 py-4 px-2 rounded-xl bg-card border border-border h-full">
                           <span className="text-2xl">{tech.icon}</span>
                           <span className="text-xs font-medium text-center">{tech.name}</span>
                         </div>
