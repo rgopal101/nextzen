@@ -1,58 +1,42 @@
 import { useParams, Link } from "react-router-dom";
 import { motion } from "framer-motion";
-import { ArrowRight, CheckCircle, ArrowLeft } from "lucide-react";
+import { ArrowRight, ArrowLeft } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { useQuery } from "@tanstack/react-query";
+import { supabase } from "@/integrations/supabase/client";
 import SEOHead from "@/components/SEOHead";
 import PublicLayout from "@/components/PublicLayout";
 
-const serviceData: Record<string, { title: string; description: string; features: string[]; seoTitle: string; metaDescription: string }> = {
-  "website-development": {
-    title: "Website Development",
-    description: "We create stunning, high-performance websites tailored to your business needs. From corporate sites to e-commerce platforms, our websites are built with modern technologies for speed, security, and scalability.",
-    features: ["Custom responsive design", "SEO-optimized structure", "Fast loading performance", "CMS integration", "SSL security", "Analytics setup", "Mobile-first approach", "Cross-browser compatibility"],
-    seoTitle: "Website Development Services — Nextzen Softech",
-    metaDescription: "Professional website development services. Custom, responsive, SEO-optimized websites built with modern technologies.",
-  },
-  "web-application-development": {
-    title: "Web Application Development",
-    description: "We build scalable, secure web applications using cutting-edge frameworks. Our solutions handle everything from simple dashboards to complex enterprise platforms with real-time functionality.",
-    features: ["React & Node.js stack", "Real-time features", "API development", "Database design", "Cloud deployment", "Security best practices", "Scalable architecture", "CI/CD pipelines"],
-    seoTitle: "Web Application Development — Nextzen Softech",
-    metaDescription: "Custom web application development with modern frameworks. Scalable, secure, and high-performance solutions.",
-  },
-  "mobile-app-development": {
-    title: "Mobile App Development",
-    description: "We develop native and cross-platform mobile applications for iOS and Android. Our apps deliver exceptional user experiences with smooth performance and intuitive interfaces.",
-    features: ["Flutter & React Native", "iOS & Android", "Push notifications", "Offline support", "App Store optimization", "Analytics integration", "API integration", "Maintenance & updates"],
-    seoTitle: "Mobile App Development — Nextzen Softech",
-    metaDescription: "Expert mobile app development for iOS and Android. Native and cross-platform solutions with Flutter and React Native.",
-  },
-  "seo-services": {
-    title: "SEO Services",
-    description: "Our data-driven SEO strategies boost your website rankings and drive organic traffic. We analyze, optimize, and monitor your site's performance to deliver measurable results.",
-    features: ["Technical SEO audit", "Keyword research", "On-page optimization", "Link building", "Content strategy", "Local SEO", "Analytics & reporting", "Competitor analysis"],
-    seoTitle: "SEO Services — Nextzen Softech",
-    metaDescription: "Professional SEO services to boost your search rankings. Data-driven strategies for sustainable organic growth.",
-  },
-  "digital-marketing": {
-    title: "Digital Marketing",
-    description: "Full-funnel digital marketing campaigns that deliver measurable ROI. From social media to PPC, we create strategies that connect your brand with the right audience.",
-    features: ["Social media marketing", "Google Ads / PPC", "Email marketing", "Content marketing", "Conversion optimization", "Campaign analytics", "Brand strategy", "Lead generation"],
-    seoTitle: "Digital Marketing Services — Nextzen Softech",
-    metaDescription: "Comprehensive digital marketing services. Social media, PPC, content marketing, and lead generation strategies.",
-  },
-  "ui-ux-design": {
-    title: "UI/UX Design",
-    description: "We design beautiful, intuitive interfaces that delight users and drive conversions. Our design process is user-centered, research-backed, and focused on creating memorable experiences.",
-    features: ["User research", "Wireframing", "Prototyping", "Visual design", "Design systems", "Usability testing", "Responsive design", "Brand identity"],
-    seoTitle: "UI/UX Design Services — Nextzen Softech",
-    metaDescription: "Expert UI/UX design services. User-centered design that improves engagement, conversions, and user satisfaction.",
-  },
-};
-
 const ServiceDetail = () => {
   const { slug } = useParams<{ slug: string }>();
-  const service = slug ? serviceData[slug] : null;
+
+  const { data: service, isLoading } = useQuery({
+    queryKey: ["service-detail", slug],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("services")
+        .select("*")
+        .eq("slug", slug!)
+        .eq("status", "active")
+        .single();
+      if (error) throw error;
+      return data;
+    },
+    enabled: !!slug,
+  });
+
+  if (isLoading) {
+    return (
+      <PublicLayout>
+        <div className="container mx-auto px-4 py-20 text-center">
+          <div className="animate-pulse space-y-4 max-w-3xl mx-auto">
+            <div className="h-8 bg-muted rounded w-1/2 mx-auto" />
+            <div className="h-4 bg-muted rounded w-3/4 mx-auto" />
+          </div>
+        </div>
+      </PublicLayout>
+    );
+  }
 
   if (!service) {
     return (
@@ -67,7 +51,11 @@ const ServiceDetail = () => {
 
   return (
     <PublicLayout>
-      <SEOHead title={service.seoTitle} description={service.metaDescription} keywords={`${service.title}, Nextzen Softech`} />
+      <SEOHead
+        title={service.seo_title || `${service.title} — Nextzen Softech`}
+        description={service.meta_description || service.title}
+        keywords={`${service.title}, Nextzen Softech`}
+      />
 
       <section className="hero-gradient relative overflow-hidden">
         <div className="absolute inset-0 opacity-10">
@@ -79,26 +67,26 @@ const ServiceDetail = () => {
               <ArrowLeft size={14} /> Back to Services
             </Link>
             <h1 className="font-display text-4xl md:text-5xl font-bold text-primary-foreground mt-2 mb-4">{service.title}</h1>
-            <p className="text-primary-foreground/70 text-lg">{service.description}</p>
           </motion.div>
         </div>
       </section>
 
       <section className="section-padding">
         <div className="container-wide mx-auto">
-          <div className="grid md:grid-cols-2 gap-12 items-start">
-            <div>
-              <h2 className="font-display text-2xl font-bold mb-6">What's Included</h2>
-              <div className="space-y-3">
-                {service.features.map(f => (
-                  <div key={f} className="flex items-center gap-3 p-3 rounded-lg bg-card border border-border">
-                    <CheckCircle size={18} className="text-accent shrink-0" />
-                    <span className="text-sm font-medium">{f}</span>
-                  </div>
-                ))}
-              </div>
+          <div className="grid md:grid-cols-3 gap-12 items-start">
+            <div className="md:col-span-2">
+              {service.image && (
+                <img src={service.image} alt={service.title} className="w-full h-64 object-cover rounded-xl mb-8" />
+              )}
+              <div
+                className="prose prose-lg max-w-none text-foreground
+                  prose-headings:text-foreground prose-p:text-muted-foreground
+                  prose-a:text-primary prose-strong:text-foreground
+                  prose-ul:text-muted-foreground prose-ol:text-muted-foreground"
+                dangerouslySetInnerHTML={{ __html: service.description || "" }}
+              />
             </div>
-            <div className="bg-card rounded-xl p-8 border border-border">
+            <div className="bg-card rounded-xl p-8 border border-border sticky top-24">
               <h3 className="font-display font-bold text-xl mb-4">Get a Free Quote</h3>
               <p className="text-sm text-muted-foreground mb-6">Interested in this service? Let's discuss your project requirements.</p>
               <Button variant="accent" size="lg" asChild className="w-full">
