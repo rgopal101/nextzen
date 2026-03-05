@@ -47,7 +47,7 @@ const Services = () => {
                   </div>
                   <div>
                     <h2 className="font-display font-bold text-xl mb-3">{service.title}</h2>
-                    <p className="text-muted-foreground leading-relaxed mb-4">{service.description}</p>
+                    <p className="text-muted-foreground leading-relaxed mb-4">{(service.description || "").replace(/<[^>]*>/g, "").substring(0, 200)}...</p>
                     <Button variant="outline" size="sm" asChild>
                       <Link to={`/services/${service.slug}`}>Learn More <ArrowRight size={14} /></Link>
                     </Button>
