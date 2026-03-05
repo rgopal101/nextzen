@@ -109,7 +109,7 @@ const Index = () => {
                     <IconComp size={22} className="text-accent-foreground" />
                   </div>
                   <h3 className="font-display font-semibold text-lg mb-2">{service.title}</h3>
-                  <p className="text-muted-foreground text-sm leading-relaxed">{service.description}</p>
+                  <p className="text-muted-foreground text-sm leading-relaxed">{(service.description || "").replace(/<[^>]*>/g, "").substring(0, 150)}...</p>
                 </motion.div>
               );
             })}
