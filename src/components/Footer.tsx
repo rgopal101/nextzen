@@ -1,9 +1,32 @@
+import { useState } from "react";
 import { Link } from "react-router-dom";
-import { Facebook, Instagram, Linkedin, Twitter, Youtube, Mail, Phone, MapPin } from "lucide-react";
+import { Facebook, Instagram, Linkedin, Twitter, Youtube, Mail, Phone, MapPin, ChevronDown } from "lucide-react";
 import { useSiteSettings } from "@/hooks/use-site-settings";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import logo from "@/assets/logo.png";
+
+const FooterToggle = ({ title, children }: { title: string; children: React.ReactNode }) => {
+  const [open, setOpen] = useState(false);
+  return (
+    <div>
+      {/* Mobile toggle */}
+      <button
+        onClick={() => setOpen(!open)}
+        className="md:hidden w-full flex items-center justify-between py-3 border-b border-primary-foreground/10"
+      >
+        <h4 className="font-display font-semibold text-lg">{title}</h4>
+        <ChevronDown size={18} className={`transition-transform duration-200 ${open ? "rotate-180" : ""}`} />
+      </button>
+      <div className={`md:hidden overflow-hidden transition-all duration-300 ${open ? "max-h-96 pt-3 pb-2" : "max-h-0"}`}>
+        {children}
+      </div>
+      {/* Desktop always visible */}
+      <h4 className="hidden md:block font-display font-semibold text-lg mb-4">{title}</h4>
+      <div className="hidden md:block">{children}</div>
+    </div>
+  );
+};
 
 const Footer = () => {
   const { data: settings } = useSiteSettings();
@@ -28,8 +51,9 @@ const Footer = () => {
   return (
     <footer className="hero-gradient text-primary-foreground">
       <div className="container-wide mx-auto px-4 md:px-8 py-16">
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-10">
-          <div>
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 md:gap-10">
+          {/* Brand */}
+          <div className="mb-4 md:mb-0">
             <img src={logo} alt="Nextzen Softech" className="h-10 w-auto mb-4 brightness-0 invert" />
             <p className="text-primary-foreground/70 text-sm leading-relaxed">
               {website.tagline || "Creating impact with every click. We are a leading digital agency specializing in web development, mobile apps, SEO, and digital marketing solutions."}
@@ -43,8 +67,8 @@ const Footer = () => {
             </div>
           </div>
 
-          <div>
-            <h4 className="font-display font-semibold text-lg mb-4">Quick Links</h4>
+          {/* Quick Links */}
+          <FooterToggle title="Quick Links">
             <ul className="space-y-2.5">
               {["Home", "About", "Services", "Projects", "Blog", "Contact"].map((item) => (
                 <li key={item}>
@@ -52,10 +76,10 @@ const Footer = () => {
                 </li>
               ))}
             </ul>
-          </div>
+          </FooterToggle>
 
-          <div>
-            <h4 className="font-display font-semibold text-lg mb-4">Services</h4>
+          {/* Services */}
+          <FooterToggle title="Services">
             <ul className="space-y-2.5">
               {services.map((s: any) => (
                 <li key={s.slug}>
@@ -63,10 +87,10 @@ const Footer = () => {
                 </li>
               ))}
             </ul>
-          </div>
+          </FooterToggle>
 
-          <div>
-            <h4 className="font-display font-semibold text-lg mb-4">Contact Info</h4>
+          {/* Contact Info */}
+          <FooterToggle title="Contact Info">
             <ul className="space-y-3">
               <li className="flex items-start gap-3 text-sm text-primary-foreground/70">
                 <MapPin size={16} className="mt-0.5 shrink-0 text-accent" />
@@ -81,7 +105,7 @@ const Footer = () => {
                 <a href={`tel:${website.phone || "+91-000-000-0000"}`} className="hover:text-accent transition-colors">{website.phone || "+91-000-000-0000"}</a>
               </li>
             </ul>
-          </div>
+          </FooterToggle>
         </div>
 
         <div className="border-t border-primary-foreground/10 mt-12 pt-6 flex flex-col md:flex-row justify-between items-center gap-4">
@@ -89,7 +113,7 @@ const Footer = () => {
             {website.footer_text || "© 2026 Nextzen Softech."} Design & Developed by{" "}
             <a href="https://nextzensoftech.com/" className="text-accent hover:underline" target="_blank" rel="noopener noreferrer">Nextzen Softech</a>
           </p>
-          <div className="flex gap-4 text-xs text-primary-foreground/50">
+          <div className="flex flex-wrap justify-center gap-4 text-xs text-primary-foreground/50">
             <Link to="/page/privacy-policy" className="hover:text-accent transition-colors">Privacy Policy</Link>
             <Link to="/page/terms-and-conditions" className="hover:text-accent transition-colors">Terms & Conditions</Link>
             <Link to="/page/refund-policy" className="hover:text-accent transition-colors">Refund Policy</Link>

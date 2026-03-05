@@ -1,11 +1,14 @@
+import { useState } from "react";
 import { motion } from "framer-motion";
 import { Link } from "react-router-dom";
-import { ArrowRight, Code, Smartphone, Search, BarChart3, Palette, Globe, Star, CheckCircle, Users, Briefcase, Zap } from "lucide-react";
+import { ArrowRight, Code, Smartphone, Search, BarChart3, Palette, Globe, Star, CheckCircle, Users, Briefcase, Zap, ChevronLeft, ChevronRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import SEOHead from "@/components/SEOHead";
 import PublicLayout from "@/components/PublicLayout";
+import useEmblaCarousel from "embla-carousel-react";
+import { useCallback } from "react";
 
 const iconMap: Record<string, any> = { Globe, Code, Smartphone, Search, BarChart3, Palette };
 
@@ -35,6 +38,34 @@ const techStack = [
   { name: "GraphQL", icon: "◆" },
 ];
 
+const MobileSlider = ({ children, itemCount }: { children: React.ReactNode[]; itemCount: number }) => {
+  const [emblaRef, emblaApi] = useEmblaCarousel({ align: "start", containScroll: "trimSnaps" });
+  const scrollPrev = useCallback(() => emblaApi?.scrollPrev(), [emblaApi]);
+  const scrollNext = useCallback(() => emblaApi?.scrollNext(), [emblaApi]);
+
+  return (
+    <>
+      {/* Mobile slider */}
+      <div className="md:hidden">
+        <div className="overflow-hidden" ref={emblaRef}>
+          <div className="flex gap-4">
+            {children.map((child, i) => (
+              <div key={i} className="flex-[0_0_85%] min-w-0">{child}</div>
+            ))}
+          </div>
+        </div>
+        {itemCount > 1 && (
+          <div className="flex justify-center gap-3 mt-4">
+            <button onClick={scrollPrev} className="w-9 h-9 rounded-full border border-border bg-card flex items-center justify-center hover:bg-muted transition-colors"><ChevronLeft size={16} /></button>
+            <button onClick={scrollNext} className="w-9 h-9 rounded-full border border-border bg-card flex items-center justify-center hover:bg-muted transition-colors"><ChevronRight size={16} /></button>
+          </div>
+        )}
+      </div>
+      {/* Desktop grid passed via caller */}
+    </>
+  );
+};
+
 const Index = () => {
   const { data: services = [] } = useQuery({
     queryKey: ["home-services"],
@@ -47,7 +78,7 @@ const Index = () => {
   const { data: testimonials = [] } = useQuery({
     queryKey: ["home-testimonials"],
     queryFn: async () => {
-      const { data } = await supabase.from("testimonials").select("*").order("created_at", { ascending: false }).limit(3);
+      const { data } = await supabase.from("testimonials").select("*").order("created_at", { ascending: false }).limit(6);
       return data || [];
     },
   });
@@ -59,6 +90,59 @@ const Index = () => {
       return data || [];
     },
   });
+
+  const ServiceCard = ({ service, i }: { service: any; i: number }) => {
+    const IconComp = iconMap[service.icon] || Globe;
+    return (
+      <div className="bg-card rounded-xl p-7 card-hover border border-border group h-full">
+        <div className="w-12 h-12 rounded-lg accent-gradient flex items-center justify-center mb-5 group-hover:glow-red transition-shadow">
+          <IconComp size={22} className="text-accent-foreground" />
+        </div>
+        <h3 className="font-display font-semibold text-lg mb-2">{service.title}</h3>
+        <p className="text-muted-foreground text-sm leading-relaxed">{(service.description || "").replace(/<[^>]*>/g, "").substring(0, 150)}...</p>
+      </div>
+    );
+  };
+
+  const TestimonialCard = ({ t }: { t: any }) => (
+    <div className="bg-card rounded-xl p-7 card-hover border border-border h-full">
+      <div className="flex gap-1 mb-4">
+        {Array.from({ length: t.rating }).map((_, j) => (<Star key={j} size={16} className="fill-accent text-accent" />))}
+      </div>
+      <p className="text-muted-foreground text-sm leading-relaxed mb-5 italic">"{t.review}"</p>
+      <div><div className="font-semibold text-sm">{t.client_name}</div>{t.company && <div className="text-xs text-muted-foreground">{t.company}</div>}</div>
+    </div>
+  );
+
+  const PostCard = ({ post }: { post: any }) => (
+    <div className="bg-card rounded-xl overflow-hidden card-hover border border-border h-full">
+      <div className="h-40 bg-gradient-to-br from-primary/20 to-accent/20 flex items-center justify-center">
+        {post.featured_image ? <img src={post.featured_image} alt={post.title} className="w-full h-full object-cover" /> : <span className="text-4xl">📝</span>}
+      </div>
+      <div className="p-6">
+        <div className="flex items-center gap-2 mb-3">
+          {post.category && <span className="text-xs px-2 py-0.5 rounded-full bg-accent/10 text-accent font-medium">{post.category}</span>}
+          <span className="text-xs text-muted-foreground">{new Date(post.created_at).toLocaleDateString()}</span>
+        </div>
+        <h3 className="font-display font-semibold mb-2">{post.title}</h3>
+        {post.meta_description && <p className="text-muted-foreground text-sm leading-relaxed">{post.meta_description}</p>}
+      </div>
+    </div>
+  );
+
+  const DiffCard = ({ item }: { item: { title: string; desc: string; icon: any } }) => (
+    <div className="p-8 rounded-xl border border-border bg-card card-hover h-full">
+      <div className="w-14 h-14 rounded-full accent-gradient flex items-center justify-center mx-auto mb-5"><item.icon size={24} className="text-accent-foreground" /></div>
+      <h3 className="font-display font-semibold text-lg mb-2 text-center">{item.title}</h3>
+      <p className="text-muted-foreground text-sm leading-relaxed text-center">{item.desc}</p>
+    </div>
+  );
+
+  const diffItems = [
+    { title: "Quality Driven", desc: "We don't cut corners. Every pixel, every line of code is crafted with precision and purpose.", icon: Star },
+    { title: "Client-Centric", desc: "Your goals are our goals. We build solutions that align perfectly with your business vision.", icon: Users },
+    { title: "Innovation First", desc: "We leverage cutting-edge technologies to deliver future-proof solutions that scale.", icon: Zap },
+  ];
 
   return (
     <PublicLayout>
@@ -115,19 +199,17 @@ const Index = () => {
             <h2 className="font-display text-3xl md:text-4xl font-bold mt-2">Our Core Services</h2>
             <p className="text-muted-foreground mt-3 max-w-xl mx-auto">End-to-end digital solutions tailored to accelerate your business growth.</p>
           </div>
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {services.map((service: any, i: number) => {
-              const IconComp = iconMap[service.icon] || Globe;
-              return (
-                <motion.div key={service.id} initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ delay: i * 0.08 }} className="bg-card rounded-xl p-7 card-hover border border-border group">
-                  <div className="w-12 h-12 rounded-lg accent-gradient flex items-center justify-center mb-5 group-hover:glow-red transition-shadow">
-                    <IconComp size={22} className="text-accent-foreground" />
-                  </div>
-                  <h3 className="font-display font-semibold text-lg mb-2">{service.title}</h3>
-                  <p className="text-muted-foreground text-sm leading-relaxed">{(service.description || "").replace(/<[^>]*>/g, "").substring(0, 150)}...</p>
-                </motion.div>
-              );
-            })}
+          <MobileSlider itemCount={services.length}>
+            {services.map((service: any, i: number) => (
+              <ServiceCard key={service.id} service={service} i={i} />
+            ))}
+          </MobileSlider>
+          <div className="hidden md:grid md:grid-cols-2 lg:grid-cols-3 gap-6">
+            {services.map((service: any, i: number) => (
+              <motion.div key={service.id} initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ delay: i * 0.08 }}>
+                <ServiceCard service={service} i={i} />
+              </motion.div>
+            ))}
           </div>
           <div className="text-center mt-10">
             <Button variant="accent" size="lg" asChild><Link to="/services">View All Services <ArrowRight size={18} /></Link></Button>
@@ -168,12 +250,15 @@ const Index = () => {
         <div className="container-wide mx-auto text-center">
           <span className="text-accent text-sm font-semibold uppercase tracking-wider">Why Choose Us</span>
           <h2 className="font-display text-3xl md:text-4xl font-bold mt-2 mb-12">What Makes Us Different</h2>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-            {[{ title: "Quality Driven", desc: "We don't cut corners. Every pixel, every line of code is crafted with precision and purpose.", icon: Star }, { title: "Client-Centric", desc: "Your goals are our goals. We build solutions that align perfectly with your business vision.", icon: Users }, { title: "Innovation First", desc: "We leverage cutting-edge technologies to deliver future-proof solutions that scale.", icon: Zap }].map((item, i) => (
-              <motion.div key={item.title} initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ delay: i * 0.1 }} className="p-8 rounded-xl border border-border bg-card card-hover">
-                <div className="w-14 h-14 rounded-full accent-gradient flex items-center justify-center mx-auto mb-5"><item.icon size={24} className="text-accent-foreground" /></div>
-                <h3 className="font-display font-semibold text-lg mb-2">{item.title}</h3>
-                <p className="text-muted-foreground text-sm leading-relaxed">{item.desc}</p>
+          <MobileSlider itemCount={diffItems.length}>
+            {diffItems.map((item) => (
+              <DiffCard key={item.title} item={item} />
+            ))}
+          </MobileSlider>
+          <div className="hidden md:grid md:grid-cols-3 gap-8">
+            {diffItems.map((item, i) => (
+              <motion.div key={item.title} initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ delay: i * 0.1 }}>
+                <DiffCard item={item} />
               </motion.div>
             ))}
           </div>
@@ -185,7 +270,19 @@ const Index = () => {
         <div className="container-wide mx-auto text-center">
           <span className="text-accent text-sm font-semibold uppercase tracking-wider">Technologies</span>
           <h2 className="font-display text-3xl md:text-4xl font-bold mt-2 mb-10">Our Technology Stack</h2>
-          <div className="flex flex-wrap justify-center gap-3">
+          {/* Mobile slider */}
+          <div className="md:hidden">
+            <MobileSlider itemCount={techStack.length}>
+              {techStack.map((tech) => (
+                <div key={tech.name} className="flex flex-col items-center gap-2 py-4 px-6 rounded-xl bg-card border border-border">
+                  <span className="text-3xl">{tech.icon}</span>
+                  <span className="text-sm font-medium">{tech.name}</span>
+                </div>
+              ))}
+            </MobileSlider>
+          </div>
+          {/* Desktop */}
+          <div className="hidden md:flex flex-wrap justify-center gap-3">
             {techStack.map((tech) => (
               <span key={tech.name} className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-card border border-border text-sm font-medium hover:border-accent hover:text-accent transition-colors cursor-default">
                 <span className="text-lg">{tech.icon}</span>
@@ -204,14 +301,15 @@ const Index = () => {
               <span className="text-accent text-sm font-semibold uppercase tracking-wider">Testimonials</span>
               <h2 className="font-display text-3xl md:text-4xl font-bold mt-2">What Our Clients Say</h2>
             </div>
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <MobileSlider itemCount={testimonials.length}>
+              {testimonials.map((t: any) => (
+                <TestimonialCard key={t.id} t={t} />
+              ))}
+            </MobileSlider>
+            <div className="hidden md:grid md:grid-cols-3 gap-6">
               {testimonials.map((t: any, i: number) => (
-                <motion.div key={t.id} initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ delay: i * 0.1 }} className="bg-card rounded-xl p-7 card-hover border border-border">
-                  <div className="flex gap-1 mb-4">
-                    {Array.from({ length: t.rating }).map((_, j) => (<Star key={j} size={16} className="fill-accent text-accent" />))}
-                  </div>
-                  <p className="text-muted-foreground text-sm leading-relaxed mb-5 italic">"{t.review}"</p>
-                  <div><div className="font-semibold text-sm">{t.client_name}</div>{t.company && <div className="text-xs text-muted-foreground">{t.company}</div>}</div>
+                <motion.div key={t.id} initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ delay: i * 0.1 }}>
+                  <TestimonialCard t={t} />
                 </motion.div>
               ))}
             </div>
@@ -227,20 +325,15 @@ const Index = () => {
               <span className="text-accent text-sm font-semibold uppercase tracking-wider">From The Blog</span>
               <h2 className="font-display text-3xl md:text-4xl font-bold mt-2">Latest Blog Posts</h2>
             </div>
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <MobileSlider itemCount={posts.length}>
+              {posts.map((post: any) => (
+                <PostCard key={post.id} post={post} />
+              ))}
+            </MobileSlider>
+            <div className="hidden md:grid md:grid-cols-3 gap-6">
               {posts.map((post: any, i: number) => (
-                <motion.div key={post.id} initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ delay: i * 0.1 }} className="bg-card rounded-xl overflow-hidden card-hover border border-border">
-                  <div className="h-40 bg-gradient-to-br from-primary/20 to-accent/20 flex items-center justify-center">
-                    {post.featured_image ? <img src={post.featured_image} alt={post.title} className="w-full h-full object-cover" /> : <span className="text-4xl">📝</span>}
-                  </div>
-                  <div className="p-6">
-                    <div className="flex items-center gap-2 mb-3">
-                      {post.category && <span className="text-xs px-2 py-0.5 rounded-full bg-accent/10 text-accent font-medium">{post.category}</span>}
-                      <span className="text-xs text-muted-foreground">{new Date(post.created_at).toLocaleDateString()}</span>
-                    </div>
-                    <h3 className="font-display font-semibold mb-2">{post.title}</h3>
-                    {post.meta_description && <p className="text-muted-foreground text-sm leading-relaxed">{post.meta_description}</p>}
-                  </div>
+                <motion.div key={post.id} initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ delay: i * 0.1 }}>
+                  <PostCard post={post} />
                 </motion.div>
               ))}
             </div>
