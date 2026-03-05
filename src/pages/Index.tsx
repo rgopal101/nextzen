@@ -272,14 +272,26 @@ const Index = () => {
           <h2 className="font-display text-3xl md:text-4xl font-bold mt-2 mb-10">Our Technology Stack</h2>
           {/* Mobile slider */}
           <div className="md:hidden">
-            <MobileSlider itemCount={techStack.length}>
-              {techStack.map((tech) => (
-                <div key={tech.name} className="flex flex-col items-center gap-2 py-4 px-6 rounded-xl bg-card border border-border">
-                  <span className="text-3xl">{tech.icon}</span>
-                  <span className="text-sm font-medium">{tech.name}</span>
-                </div>
-              ))}
-            </MobileSlider>
+            {(() => {
+              const chunks = [];
+              for (let i = 0; i < techStack.length; i += 3) {
+                chunks.push(techStack.slice(i, i + 3));
+              }
+              return (
+                <MobileSlider itemCount={chunks.length}>
+                  {chunks.map((chunk, idx) => (
+                    <div key={idx} className="grid grid-cols-3 gap-3">
+                      {chunk.map((tech) => (
+                        <div key={tech.name} className="flex flex-col items-center gap-2 py-4 px-2 rounded-xl bg-card border border-border">
+                          <span className="text-2xl">{tech.icon}</span>
+                          <span className="text-xs font-medium text-center">{tech.name}</span>
+                        </div>
+                      ))}
+                    </div>
+                  ))}
+                </MobileSlider>
+              );
+            })()}
           </div>
           {/* Desktop */}
           <div className="hidden md:flex flex-wrap justify-center gap-3">
