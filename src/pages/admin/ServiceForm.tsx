@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { Save, Send, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -7,6 +7,8 @@ import { Textarea } from "@/components/ui/textarea";
 import AdminLayout from "@/components/AdminLayout";
 import { AdminBreadcrumb } from "@/components/AdminBreadcrumb";
 import { useAdminTable } from "@/hooks/use-admin-table";
+import ReactQuill from "react-quill-new";
+import "react-quill-new/dist/quill.snow.css";
 
 interface Service { id: string; title: string; slug: string; description: string; icon: string | null; image: string | null; seo_title: string | null; meta_description: string | null; status: string; sort_order: number; created_at: string; updated_at: string; }
 
