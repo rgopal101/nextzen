@@ -59,25 +59,22 @@ const AdminBackup = () => {
       }
 
       const backupData = response.data;
-      const jsonString = JSON.stringify(backupData, null, 2);
-      const sizeBytes = new Blob([jsonString]).size;
+      const sqlContent = backupData.sql;
+      const metadata = backupData.metadata;
+      const sizeBytes = new Blob([sqlContent]).size;
       const sizeStr = sizeBytes > 1024 * 1024
         ? `${(sizeBytes / (1024 * 1024)).toFixed(2)} MB`
         : `${(sizeBytes / 1024).toFixed(1)} KB`;
 
-      // Count total rows
-      const totalRows = Object.keys(backupData)
-        .filter((k) => k !== "metadata")
-        .reduce((sum, k) => sum + (backupData[k]?.count || 0), 0);
+      const totalRows = metadata?.total_rows || 0;
+      const totalTables = metadata?.tables || 0;
 
-      const totalTables = backupData.metadata?.tables?.length || 0;
-
-      // Auto-download the backup file
-      const blob = new Blob([jsonString], { type: "application/json" });
+      // Auto-download the SQL file
+      const blob = new Blob([sqlContent], { type: "application/sql" });
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = `backup_${new Date().toISOString().split("T")[0]}_${Date.now()}.json`;
+      a.download = `backup_${new Date().toISOString().split("T")[0]}_${Date.now()}.sql`;
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);
