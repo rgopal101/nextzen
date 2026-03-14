@@ -176,6 +176,63 @@ export type Database = {
         }
         Relationships: []
       }
+      menu_items: {
+        Row: {
+          created_at: string
+          id: string
+          menu_id: string
+          order_no: number
+          parent_id: string | null
+          source_id: string | null
+          status: string
+          target: string
+          title: string
+          type: string
+          url: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          menu_id: string
+          order_no?: number
+          parent_id?: string | null
+          source_id?: string | null
+          status?: string
+          target?: string
+          title: string
+          type?: string
+          url?: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          menu_id?: string
+          order_no?: number
+          parent_id?: string | null
+          source_id?: string | null
+          status?: string
+          target?: string
+          title?: string
+          type?: string
+          url?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "menu_items_menu_id_fkey"
+            columns: ["menu_id"]
+            isOneToOne: false
+            referencedRelation: "menus"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "menu_items_parent_id_fkey"
+            columns: ["parent_id"]
+            isOneToOne: false
+            referencedRelation: "menu_items"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       menus: {
         Row: {
           created_at: string
@@ -183,6 +240,7 @@ export type Database = {
           items: Json
           location: string
           name: string
+          slug: string
           updated_at: string
         }
         Insert: {
@@ -191,6 +249,7 @@ export type Database = {
           items?: Json
           location?: string
           name: string
+          slug: string
           updated_at?: string
         }
         Update: {
@@ -199,6 +258,7 @@ export type Database = {
           items?: Json
           location?: string
           name?: string
+          slug?: string
           updated_at?: string
         }
         Relationships: []

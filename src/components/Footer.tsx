@@ -2,15 +2,13 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import { Facebook, Instagram, Linkedin, Twitter, Youtube, Mail, Phone, MapPin, ChevronDown } from "lucide-react";
 import { useSiteSettings } from "@/hooks/use-site-settings";
-import { useQuery } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
+import { useMenuByLocation } from "@/hooks/use-menu";
 import logo from "@/assets/logo.png";
 
 const FooterToggle = ({ title, children }: { title: string; children: React.ReactNode }) => {
   const [open, setOpen] = useState(false);
   return (
     <div>
-      {/* Mobile toggle */}
       <button
         onClick={() => setOpen(!open)}
         className="md:hidden w-full flex items-center justify-between py-3 border-b border-primary-foreground/10"
@@ -21,7 +19,6 @@ const FooterToggle = ({ title, children }: { title: string; children: React.Reac
       <div className={`md:hidden overflow-hidden transition-all duration-300 ${open ? "max-h-96 pt-3 pb-2" : "max-h-0"}`}>
         {children}
       </div>
-      {/* Desktop always visible */}
       <h4 className="hidden md:block font-display font-semibold text-lg mb-4">{title}</h4>
       <div className="hidden md:block">{children}</div>
     </div>
@@ -31,14 +28,8 @@ const FooterToggle = ({ title, children }: { title: string; children: React.Reac
 const Footer = () => {
   const { data: settings } = useSiteSettings();
   const website = settings?.website || {};
-
-  const { data: services = [] } = useQuery({
-    queryKey: ["footer-services"],
-    queryFn: async () => {
-      const { data } = await supabase.from("services").select("title, slug").eq("status", "active").order("sort_order").limit(6);
-      return data || [];
-    },
-  });
+  const { data: quickLinks = [] } = useMenuByLocation("footer-quick-links");
+  const { data: serviceLinks = [] } = useMenuByLocation("footer-services");
 
   const socialLinks = [
     { icon: Facebook, key: "facebook" },
@@ -67,23 +58,35 @@ const Footer = () => {
             </div>
           </div>
 
-          {/* Quick Links */}
+          {/* Quick Links - Dynamic */}
           <FooterToggle title="Quick Links">
             <ul className="space-y-2.5">
-              {["Home", "About", "Services", "Projects", "Blog", "Contact"].map((item) => (
-                <li key={item}>
-                  <Link to={`/${item === "Home" ? "" : item.toLowerCase()}`} className="text-sm text-primary-foreground/70 hover:text-accent transition-colors">{item}</Link>
+              {quickLinks.map((item) => (
+                <li key={item.id}>
+                  <Link
+                    to={item.url}
+                    target={item.target === "_blank" ? "_blank" : undefined}
+                    className="text-sm text-primary-foreground/70 hover:text-accent transition-colors"
+                  >
+                    {item.title}
+                  </Link>
                 </li>
               ))}
             </ul>
           </FooterToggle>
 
-          {/* Services */}
+          {/* Services - Dynamic */}
           <FooterToggle title="Services">
             <ul className="space-y-2.5">
-              {services.map((s: any) => (
-                <li key={s.slug}>
-                  <Link to={`/services/${s.slug}`} className="text-sm text-primary-foreground/70 hover:text-accent transition-colors">{s.title}</Link>
+              {serviceLinks.map((item) => (
+                <li key={item.id}>
+                  <Link
+                    to={item.url}
+                    target={item.target === "_blank" ? "_blank" : undefined}
+                    className="text-sm text-primary-foreground/70 hover:text-accent transition-colors"
+                  >
+                    {item.title}
+                  </Link>
                 </li>
               ))}
             </ul>
