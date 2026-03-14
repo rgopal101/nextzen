@@ -59,8 +59,14 @@ const AdminBackup = () => {
       }
 
       const backupData = response.data;
-      const sqlContent = backupData.sql;
-      const metadata = backupData.metadata;
+      console.log("Backup response keys:", Object.keys(backupData || {}));
+      
+      const sqlContent = backupData?.sql;
+      if (!sqlContent || sqlContent.length < 50) {
+        throw new Error("Backup returned empty SQL. Please try again.");
+      }
+      
+      const metadata = backupData?.metadata;
       const sizeBytes = new Blob([sqlContent]).size;
       const sizeStr = sizeBytes > 1024 * 1024
         ? `${(sizeBytes / (1024 * 1024)).toFixed(2)} MB`
