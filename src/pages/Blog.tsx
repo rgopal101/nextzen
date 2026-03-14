@@ -1,31 +1,26 @@
 import { motion } from "framer-motion";
 import { Calendar, ArrowRight } from "lucide-react";
 import { Link } from "react-router-dom";
+import { useQuery } from "@tanstack/react-query";
+import { supabase } from "@/integrations/supabase/client";
 import SEOHead from "@/components/SEOHead";
 import PublicLayout from "@/components/PublicLayout";
 
-const posts = [
-  { slug: "web-development-trends-2026", title: "Top Web Development Trends in 2026", excerpt: "Explore the latest trends shaping web development, from AI-powered tools to edge computing.", date: "Feb 28, 2026", category: "Web Development" },
-  { slug: "seo-best-practices", title: "SEO Best Practices for Small Businesses", excerpt: "A comprehensive guide to improving your search engine rankings and driving organic traffic.", date: "Feb 20, 2026", category: "SEO" },
-  { slug: "mobile-app-development-guide", title: "The Complete Mobile App Development Guide", excerpt: "Everything you need to know about building a successful mobile app from ideation to launch.", date: "Feb 15, 2026", category: "Mobile Development" },
-  { slug: "digital-marketing-roi", title: "Maximizing Your Digital Marketing ROI", excerpt: "Proven strategies to get the most out of your digital marketing budget.", date: "Feb 10, 2026", category: "Digital Marketing" },
-  { slug: "ui-ux-design-principles", title: "Essential UI/UX Design Principles", excerpt: "Key design principles that create intuitive and engaging user experiences.", date: "Feb 5, 2026", category: "Design" },
-  { slug: "cloud-computing-benefits", title: "Cloud Computing Benefits for Startups", excerpt: "How cloud infrastructure can help startups scale faster and reduce costs.", date: "Jan 30, 2026", category: "Technology" },
-];
-
 const Blog = () => {
+  const { data: posts = [] } = useQuery({
+    queryKey: ["public-posts"],
+    queryFn: async () => {
+      const { data } = await supabase.from("posts").select("*").eq("status", "published").order("created_at", { ascending: false });
+      return data || [];
+    },
+  });
+
   return (
     <PublicLayout>
-      <SEOHead
-        title="Blog — Nextzen Softech | Tech Insights & Digital Tips"
-        description="Read our latest articles on web development, SEO, digital marketing, mobile apps, and technology trends."
-        keywords="tech blog, web development blog, SEO tips, digital marketing insights"
-      />
+      <SEOHead title="Blog — Nextzen Softech | Tech Insights & Digital Tips" description="Read our latest articles on web development, SEO, digital marketing, and technology trends." keywords="tech blog, web development blog, SEO tips" />
 
       <section className="hero-gradient relative overflow-hidden">
-        <div className="absolute inset-0 opacity-10">
-          <div className="absolute top-20 right-10 w-72 h-72 bg-accent/30 rounded-full blur-[100px]" />
-        </div>
+        <div className="absolute inset-0 opacity-10"><div className="absolute top-20 right-10 w-72 h-72 bg-accent/30 rounded-full blur-[100px]" /></div>
         <div className="container-wide mx-auto px-4 md:px-8 py-20 md:py-28 relative z-10">
           <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="max-w-2xl">
             <span className="text-accent text-sm font-semibold uppercase tracking-wider">Blog</span>
@@ -37,33 +32,32 @@ const Blog = () => {
 
       <section className="section-padding">
         <div className="container-wide mx-auto">
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {posts.map((post, i) => (
-              <motion.article
-                key={post.slug}
-                initial={{ opacity: 0, y: 20 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true }}
-                transition={{ delay: i * 0.06 }}
-                className="bg-card rounded-xl overflow-hidden card-hover border border-border group"
-              >
-                <div className="h-44 hero-gradient flex items-center justify-center">
-                  <span className="text-primary-foreground/40 text-xs font-medium uppercase tracking-widest">{post.category}</span>
-                </div>
-                <div className="p-6">
-                  <div className="flex items-center gap-2 text-xs text-muted-foreground mb-3">
-                    <Calendar size={12} />
-                    <span>{post.date}</span>
+          {posts.length === 0 ? (
+            <p className="text-center text-muted-foreground py-16">No blog posts yet.</p>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+              {posts.map((post: any, i: number) => (
+                <motion.article key={post.id} initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ delay: i * 0.06 }} className="bg-card rounded-xl overflow-hidden card-hover border border-border group">
+                  <div className="h-44 hero-gradient flex items-center justify-center">
+                    {post.featured_image ? (
+                      <img src={post.featured_image} alt={post.title} className="w-full h-full object-cover" />
+                    ) : (
+                      <span className="text-primary-foreground/40 text-xs font-medium uppercase tracking-widest">{post.category || "Blog"}</span>
+                    )}
                   </div>
-                  <h2 className="font-display font-semibold text-lg mb-2 group-hover:text-accent transition-colors">{post.title}</h2>
-                  <p className="text-sm text-muted-foreground leading-relaxed mb-4">{post.excerpt}</p>
-                  <Link to={`/blog/${post.slug}`} className="text-sm font-medium text-accent flex items-center gap-1 hover:gap-2 transition-all">
-                    Read More <ArrowRight size={14} />
-                  </Link>
-                </div>
-              </motion.article>
-            ))}
-          </div>
+                  <div className="p-6">
+                    <div className="flex items-center gap-2 text-xs text-muted-foreground mb-3">
+                      <Calendar size={12} />
+                      <span>{new Date(post.created_at).toLocaleDateString()}</span>
+                      {post.category && <span className="px-2 py-0.5 rounded-full bg-accent/10 text-accent font-medium">{post.category}</span>}
+                    </div>
+                    <h2 className="font-display font-semibold text-lg mb-2 group-hover:text-accent transition-colors">{post.title}</h2>
+                    {post.meta_description && <p className="text-sm text-muted-foreground leading-relaxed mb-4">{post.meta_description}</p>}
+                  </div>
+                </motion.article>
+              ))}
+            </div>
+          )}
         </div>
       </section>
     </PublicLayout>
