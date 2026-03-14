@@ -16,7 +16,8 @@ import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
-import logo from "@/assets/logo.png";
+import defaultLogo from "@/assets/logo.png";
+import { useSiteSettings } from "@/hooks/use-site-settings";
 
 interface MenuItem {
   title: string;
@@ -96,13 +97,16 @@ function AdminSidebar() {
   const { state } = useSidebar();
   const collapsed = state === "collapsed";
   const location = useLocation();
+  const { data: settings } = useSiteSettings();
+  const branding = settings?.branding || {};
+  const adminLogo = branding.admin_logo || defaultLogo;
 
   return (
     <Sidebar collapsible="icon" className="border-r-0">
       <SidebarContent className="bg-sidebar">
         <div className="p-4 border-b border-sidebar-border">
           <Link to="/admin" className="flex items-center gap-2">
-            <img src={logo} alt="Nextzen Softech" className="h-8 w-auto brightness-0 invert" />
+            <img src={adminLogo} alt="Nextzen Softech" className="h-8 w-auto brightness-0 invert" />
           </Link>
         </div>
         <SidebarGroup>

@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 import { Facebook, Instagram, Linkedin, Twitter, Youtube, Mail, Phone, MapPin, ChevronDown } from "lucide-react";
 import { useSiteSettings } from "@/hooks/use-site-settings";
 import { useMenuByLocation } from "@/hooks/use-menu";
-import logo from "@/assets/logo.png";
+import defaultLogo from "@/assets/logo.png";
 
 const FooterToggle = ({ title, children }: { title: string; children: React.ReactNode }) => {
   const [open, setOpen] = useState(false);
@@ -28,8 +28,11 @@ const FooterToggle = ({ title, children }: { title: string; children: React.Reac
 const Footer = () => {
   const { data: settings } = useSiteSettings();
   const website = settings?.website || {};
+  const branding = settings?.branding || {};
   const { data: quickLinks = [] } = useMenuByLocation("footer-quick-links");
   const { data: serviceLinks = [] } = useMenuByLocation("footer-services");
+
+  const footerLogo = branding.footer_logo || defaultLogo;
 
   const socialLinks = [
     { icon: Facebook, key: "facebook" },
@@ -43,9 +46,8 @@ const Footer = () => {
     <footer className="hero-gradient text-primary-foreground">
       <div className="container-wide mx-auto px-4 md:px-8 py-16">
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 md:gap-10">
-          {/* Brand */}
           <div className="mb-4 md:mb-0">
-            <img src={logo} alt="Nextzen Softech" className="h-10 w-auto mb-4 brightness-0 invert" />
+            <img src={footerLogo} alt="Nextzen Softech" className="h-10 w-auto mb-4 brightness-0 invert" />
             <p className="text-primary-foreground/70 text-sm leading-relaxed">
               {website.tagline || "Creating impact with every click. We are a leading digital agency specializing in web development, mobile apps, SEO, and digital marketing solutions."}
             </p>
@@ -58,16 +60,11 @@ const Footer = () => {
             </div>
           </div>
 
-          {/* Quick Links - Dynamic */}
           <FooterToggle title="Quick Links">
             <ul className="space-y-2.5">
               {quickLinks.map((item) => (
                 <li key={item.id}>
-                  <Link
-                    to={item.url}
-                    target={item.target === "_blank" ? "_blank" : undefined}
-                    className="text-sm text-primary-foreground/70 hover:text-accent transition-colors"
-                  >
+                  <Link to={item.url} target={item.target === "_blank" ? "_blank" : undefined} className="text-sm text-primary-foreground/70 hover:text-accent transition-colors">
                     {item.title}
                   </Link>
                 </li>
@@ -75,16 +72,11 @@ const Footer = () => {
             </ul>
           </FooterToggle>
 
-          {/* Services - Dynamic */}
           <FooterToggle title="Services">
             <ul className="space-y-2.5">
               {serviceLinks.map((item) => (
                 <li key={item.id}>
-                  <Link
-                    to={item.url}
-                    target={item.target === "_blank" ? "_blank" : undefined}
-                    className="text-sm text-primary-foreground/70 hover:text-accent transition-colors"
-                  >
+                  <Link to={item.url} target={item.target === "_blank" ? "_blank" : undefined} className="text-sm text-primary-foreground/70 hover:text-accent transition-colors">
                     {item.title}
                   </Link>
                 </li>
@@ -92,7 +84,6 @@ const Footer = () => {
             </ul>
           </FooterToggle>
 
-          {/* Contact Info */}
           <FooterToggle title="Contact Info">
             <ul className="space-y-3">
               <li className="flex items-start gap-3 text-sm text-primary-foreground/70">

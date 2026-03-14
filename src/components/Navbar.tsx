@@ -4,7 +4,7 @@ import { Menu, X, Phone, Mail, ChevronDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useSiteSettings } from "@/hooks/use-site-settings";
 import { useMenuByLocation, type MenuItem } from "@/hooks/use-menu";
-import logo from "@/assets/logo.png";
+import defaultLogo from "@/assets/logo.png";
 
 const NavDropdown = ({ item, location }: { item: MenuItem; location: ReturnType<typeof useLocation> }) => {
   const [open, setOpen] = useState(false);
@@ -95,7 +95,10 @@ const Navbar = () => {
   const location = useLocation();
   const { data: settings } = useSiteSettings();
   const website = settings?.website || {};
+  const branding = settings?.branding || {};
   const { data: menuItems = [] } = useMenuByLocation("top-navbar");
+
+  const headerLogo = branding.header_logo || defaultLogo;
 
   return (
     <>
@@ -118,7 +121,7 @@ const Navbar = () => {
       <nav className="fixed top-0 left-0 right-0 z-50 bg-card/80 backdrop-blur-xl border-b border-border/50" style={{ top: website.phone || website.email ? undefined : 0 }}>
         <div className="container-wide mx-auto flex items-center justify-between h-16 px-4 md:px-8">
           <Link to="/" className="flex items-center gap-2">
-            <img src={logo} alt="Nextzen Softech" className="h-10 w-auto" />
+            <img src={headerLogo} alt="Nextzen Softech" className="h-10 w-auto" />
           </Link>
 
           <div className="hidden md:flex items-center gap-1">
