@@ -23,7 +23,7 @@ const PostForm = () => {
   useEffect(() => {
     if (isEdit && posts.length) {
       const post = posts.find(p => p.id === id);
-      if (post) setForm({ title: post.title, content: post.content || "", featured_image: post.featured_image || "", category: post.category || "", tags: (post.tags || []).join(", "), seo_title: post.seo_title || "", meta_description: post.meta_description || "", status: post.status });
+      if (post) setForm({ title: post.title, slug: post.slug || "", content: post.content || "", featured_image: post.featured_image || "", category: post.category || "", tags: (post.tags || []).join(", "), seo_title: post.seo_title || "", meta_description: post.meta_description || "", status: post.status });
     }
   }, [isEdit, id, posts]);
 
