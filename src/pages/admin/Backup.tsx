@@ -28,7 +28,7 @@ const AdminBackup = () => {
     queryFn: async () => {
       const { data } = await supabase.from("site_settings").select("*").eq("key", "backups");
       const val = data?.[0]?.value;
-      return (Array.isArray(val) ? val : []) as BackupRecord[];
+      return (Array.isArray(val) ? val : []) as unknown as BackupRecord[];
     },
   });
 
