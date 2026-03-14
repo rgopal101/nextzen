@@ -258,6 +258,7 @@ export type Database = {
           id: string
           meta_description: string | null
           seo_title: string | null
+          slug: string
           status: string
           tags: string[] | null
           title: string
@@ -272,6 +273,7 @@ export type Database = {
           id?: string
           meta_description?: string | null
           seo_title?: string | null
+          slug: string
           status?: string
           tags?: string[] | null
           title: string
@@ -286,6 +288,7 @@ export type Database = {
           id?: string
           meta_description?: string | null
           seo_title?: string | null
+          slug?: string
           status?: string
           tags?: string[] | null
           title?: string
