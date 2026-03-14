@@ -27,6 +27,7 @@ interface MenuItem {
 
 const menuItems: MenuItem[] = [
   { title: "Dashboard", url: "/admin", icon: LayoutDashboard },
+  { title: "Homepage Slider", url: "/admin/sliders", icon: ImageIcon },
   {
     title: "Manage Pages", url: "/admin/pages", icon: FileText,
     children: [
