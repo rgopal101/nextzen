@@ -39,7 +39,13 @@ const PostForm = () => {
     } finally { setSaving(false); }
   };
 
-  const set = (key: string, val: string) => setForm(f => ({ ...f, [key]: val }));
+  const set = (key: string, val: string) => {
+    setForm(f => {
+      const updated = { ...f, [key]: val };
+      if (key === "title" && !isEdit) updated.slug = generateSlug(val);
+      return updated;
+    });
+  };
 
   return (
     <AdminLayout>
