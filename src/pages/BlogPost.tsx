@@ -7,21 +7,21 @@ import SEOHead from "@/components/SEOHead";
 import PublicLayout from "@/components/PublicLayout";
 
 const BlogPost = () => {
-  const { id } = useParams<{ id: string }>();
+  const { slug } = useParams<{ slug: string }>();
 
   const { data: post, isLoading, error } = useQuery({
-    queryKey: ["blog-post", id],
+    queryKey: ["blog-post", slug],
     queryFn: async () => {
       const { data, error } = await supabase
         .from("posts")
         .select("*")
-        .eq("id", id!)
+        .eq("slug", slug!)
         .eq("status", "published")
         .single();
       if (error) throw error;
       return data;
     },
-    enabled: !!id,
+    enabled: !!slug,
   });
 
   if (isLoading) {
