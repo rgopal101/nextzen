@@ -197,3 +197,21 @@
 .prose a { color: hsl(var(--primary)); text-decoration: underline; }
 .prose blockquote { border-left: 4px solid hsl(var(--primary)); padding-left: 1rem; margin: 1rem 0; font-style: italic; }
 .prose img { max-width: 100%; border-radius: 0.5rem; margin: 1rem 0; }
+
+/* Hero Slider Pagination */
+.hero-bullet {
+  width: 10px;
+  height: 10px;
+  border-radius: 9999px;
+  background: rgba(255, 255, 255, 0.4);
+  cursor: pointer;
+  transition: all 0.3s ease;
+  display: inline-block;
+}
+.hero-bullet:hover {
+  background: rgba(255, 255, 255, 0.7);
+}
+.hero-bullet-active {
+  background: hsl(var(--accent)) !important;
+  width: 28px;
+}

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useCallback } from "react";
 import { motion } from "framer-motion";
 import { Link } from "react-router-dom";
 import { ArrowRight, Code, Smartphone, Search, BarChart3, Palette, Globe, Star, CheckCircle, Users, Briefcase, Zap, ChevronLeft, ChevronRight } from "lucide-react";
@@ -8,7 +8,7 @@ import { supabase } from "@/integrations/supabase/client";
 import SEOHead from "@/components/SEOHead";
 import PublicLayout from "@/components/PublicLayout";
 import useEmblaCarousel from "embla-carousel-react";
-import { useCallback } from "react";
+import HomepageHeroSlider from "@/components/HomepageHeroSlider";
 
 const iconMap: Record<string, any> = { Globe, Code, Smartphone, Search, BarChart3, Palette };
 
@@ -161,30 +161,8 @@ const Index = () => {
         keywords="web development, mobile app development, SEO, digital marketing, UI/UX design, Nextzen Softech"
       />
 
-      {/* Hero */}
-      <section className="hero-gradient relative overflow-hidden">
-        <div className="absolute inset-0 opacity-10">
-          <div className="absolute top-20 left-10 w-72 h-72 bg-accent/30 rounded-full blur-[100px]" />
-          <div className="absolute bottom-20 right-10 w-96 h-96 bg-accent/20 rounded-full blur-[120px]" />
-        </div>
-        <div className="container-wide mx-auto px-4 md:px-8 py-24 md:py-36 relative z-10">
-          <div className="max-w-3xl">
-            <motion.div initial={{ opacity: 0, y: 30 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6 }}>
-              <span className="inline-block px-4 py-1.5 rounded-full bg-accent/20 text-accent text-sm font-medium mb-6">🚀 Digital Agency — India</span>
-              <h1 className="font-display text-4xl md:text-6xl lg:text-7xl font-bold text-primary-foreground leading-[1.1] mb-6">
-                Creating Impact <br /><span className="text-gradient">With Every Click</span>
-              </h1>
-              <p className="text-lg md:text-xl text-primary-foreground/70 mb-8 max-w-xl leading-relaxed">
-                We build world-class digital solutions — from stunning websites to powerful mobile apps and growth-driven marketing strategies.
-              </p>
-              <div className="flex flex-wrap gap-4">
-                <Button variant="hero" size="xl" asChild><Link to="/contact">Start Your Project <ArrowRight size={20} /></Link></Button>
-                <Button variant="heroOutline" size="xl" asChild><Link to="/services">Our Services</Link></Button>
-              </div>
-            </motion.div>
-          </div>
-        </div>
-      </section>
+      {/* Hero Slider */}
+      <HomepageHeroSlider />
 
       {/* Stats */}
       <section className="relative -mt-12 z-20 px-4 md:px-8">

@@ -3,7 +3,8 @@ import { Link, useNavigate, useLocation } from "react-router-dom";
 import {
   LayoutDashboard, FileText, Newspaper, Briefcase, FolderOpen, MessageSquare,
   Users, Menu as MenuIcon, Settings, Shield, Activity, Database, LogOut, Bell,
-  Receipt, MessagesSquare, Bot, Mail, ChevronDown, ChevronRight, Plus, List
+  Receipt, MessagesSquare, Bot, Mail, ChevronDown, ChevronRight, Plus, List,
+  Image as ImageIcon
 } from "lucide-react";
 import {
   Sidebar, SidebarContent, SidebarGroup, SidebarGroupContent, SidebarGroupLabel,
@@ -26,6 +27,7 @@ interface MenuItem {
 
 const menuItems: MenuItem[] = [
   { title: "Dashboard", url: "/admin", icon: LayoutDashboard },
+  { title: "Homepage Slider", url: "/admin/sliders", icon: ImageIcon },
   {
     title: "Manage Pages", url: "/admin/pages", icon: FileText,
     children: [
