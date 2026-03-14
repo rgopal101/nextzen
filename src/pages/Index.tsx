@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useCallback } from "react";
 import { motion } from "framer-motion";
 import { Link } from "react-router-dom";
 import { ArrowRight, Code, Smartphone, Search, BarChart3, Palette, Globe, Star, CheckCircle, Users, Briefcase, Zap, ChevronLeft, ChevronRight } from "lucide-react";
@@ -8,7 +8,7 @@ import { supabase } from "@/integrations/supabase/client";
 import SEOHead from "@/components/SEOHead";
 import PublicLayout from "@/components/PublicLayout";
 import useEmblaCarousel from "embla-carousel-react";
-import { useCallback } from "react";
+import HomepageHeroSlider from "@/components/HomepageHeroSlider";
 
 const iconMap: Record<string, any> = { Globe, Code, Smartphone, Search, BarChart3, Palette };
 
