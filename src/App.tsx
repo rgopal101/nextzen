@@ -47,6 +47,7 @@ import AdminSliders from "./pages/admin/Sliders";
 import PageDetails from "./pages/PageDetails";
 import NotFound from "./pages/NotFound";
 import ChatbotWidget from "./components/ChatbotWidget";
+import DynamicFavicon from "./components/DynamicFavicon";
 
 const queryClient = new QueryClient();
 
