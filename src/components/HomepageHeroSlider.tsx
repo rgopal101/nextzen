@@ -8,9 +8,13 @@ import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { motion, AnimatePresence } from "framer-motion";
 
+// @ts-ignore
 import "swiper/css";
+// @ts-ignore
 import "swiper/css/effect-fade";
+// @ts-ignore
 import "swiper/css/navigation";
+// @ts-ignore
 import "swiper/css/pagination";
 
 interface Slide {

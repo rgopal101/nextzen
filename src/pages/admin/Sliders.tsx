@@ -1,6 +1,6 @@
 import { useState } from "react";
 import AdminLayout from "@/components/AdminLayout";
-import AdminBreadcrumb from "@/components/AdminBreadcrumb";
+import { AdminBreadcrumb } from "@/components/AdminBreadcrumb";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
