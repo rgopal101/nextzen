@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { Save, Send, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -7,6 +7,8 @@ import { Textarea } from "@/components/ui/textarea";
 import AdminLayout from "@/components/AdminLayout";
 import { AdminBreadcrumb } from "@/components/AdminBreadcrumb";
 import { useAdminTable } from "@/hooks/use-admin-table";
+import ReactQuill from "react-quill-new";
+import "react-quill-new/dist/quill.snow.css";
 
 interface Service { id: string; title: string; slug: string; description: string; icon: string | null; image: string | null; seo_title: string | null; meta_description: string | null; status: string; sort_order: number; created_at: string; updated_at: string; }
 
@@ -39,6 +41,19 @@ const ServiceForm = () => {
 
   const set = (key: string, val: string) => setForm(f => ({ ...f, [key]: val }));
 
+  const quillModules = useMemo(() => ({
+    toolbar: [
+      [{ header: [1, 2, 3, 4, 5, 6, false] }],
+      ["bold", "italic", "underline", "strike"],
+      [{ list: "ordered" }, { list: "bullet" }],
+      [{ align: [] }],
+      ["blockquote", "code-block"],
+      ["link", "image"],
+      [{ color: [] }, { background: [] }],
+      ["clean"],
+    ],
+  }), []);
+
   return (
     <AdminLayout>
       <AdminBreadcrumb items={[{ label: "Manage Services", href: "/admin/services" }, { label: isEdit ? "Edit Service" : "Add Service" }]} />
@@ -55,7 +70,19 @@ const ServiceForm = () => {
           <div className="bg-card rounded-xl border border-border p-6 space-y-4">
             <div><label className="text-sm font-medium mb-1.5 block">Service Title *</label><Input value={form.title} onChange={e => set("title", e.target.value)} placeholder="e.g. Web Development" className="text-lg" /></div>
             <div><label className="text-sm font-medium mb-1.5 block">Slug</label><Input value={form.slug} onChange={e => set("slug", e.target.value)} placeholder="auto-generated" /></div>
-            <div><label className="text-sm font-medium mb-1.5 block">Short Description</label><Textarea value={form.description} onChange={e => set("description", e.target.value)} rows={4} placeholder="Brief description of the service" /></div>
+            <div>
+              <label className="text-sm font-medium mb-1.5 block">Description</label>
+              <div className="bg-background rounded-md border border-input">
+                <ReactQuill
+                  theme="snow"
+                  value={form.description}
+                  onChange={(val) => set("description", val)}
+                  modules={quillModules}
+                  placeholder="Describe the service..."
+                  style={{ minHeight: 200 }}
+                />
+              </div>
+            </div>
           </div>
         </div>
         <div className="space-y-6">

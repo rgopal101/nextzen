@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { Save, Send, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -7,6 +7,8 @@ import { Textarea } from "@/components/ui/textarea";
 import AdminLayout from "@/components/AdminLayout";
 import { AdminBreadcrumb } from "@/components/AdminBreadcrumb";
 import { useAdminTable } from "@/hooks/use-admin-table";
+import ReactQuill from "react-quill-new";
+import "react-quill-new/dist/quill.snow.css";
 
 interface Post { id: string; title: string; slug: string; content: string; featured_image: string | null; category: string | null; tags: string[]; seo_title: string | null; meta_description: string | null; status: string; created_at: string; updated_at: string; }
 
@@ -47,6 +49,19 @@ const PostForm = () => {
     });
   };
 
+  const quillModules = useMemo(() => ({
+    toolbar: [
+      [{ header: [1, 2, 3, 4, 5, 6, false] }],
+      ["bold", "italic", "underline", "strike"],
+      [{ list: "ordered" }, { list: "bullet" }],
+      [{ align: [] }],
+      ["blockquote", "code-block"],
+      ["link", "image"],
+      [{ color: [] }, { background: [] }],
+      ["clean"],
+    ],
+  }), []);
+
   return (
     <AdminLayout>
       <AdminBreadcrumb items={[{ label: "Manage Blog", href: "/admin/posts" }, { label: isEdit ? "Edit Post" : "Add Post" }]} />
@@ -63,7 +78,19 @@ const PostForm = () => {
           <div className="bg-card rounded-xl border border-border p-6 space-y-4">
             <div><label className="text-sm font-medium mb-1.5 block">Post Title *</label><Input value={form.title} onChange={e => set("title", e.target.value)} placeholder="Enter post title" className="text-lg" /></div>
             <div><label className="text-sm font-medium mb-1.5 block">Slug</label><Input value={form.slug} onChange={e => set("slug", e.target.value)} placeholder="post-url-slug" className="text-sm" /></div>
-            <div><label className="text-sm font-medium mb-1.5 block">Content</label><Textarea value={form.content} onChange={e => set("content", e.target.value)} rows={16} placeholder="Write your blog post content..." className="font-mono text-sm" /></div>
+            <div>
+              <label className="text-sm font-medium mb-1.5 block">Content</label>
+              <div className="bg-background rounded-md border border-input">
+                <ReactQuill
+                  theme="snow"
+                  value={form.content}
+                  onChange={(val) => set("content", val)}
+                  modules={quillModules}
+                  placeholder="Write your blog post content..."
+                  style={{ minHeight: 300 }}
+                />
+              </div>
+            </div>
           </div>
         </div>
         <div className="space-y-6">
