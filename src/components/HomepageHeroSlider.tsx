@@ -47,7 +47,7 @@ const HomepageHeroSlider = () => {
   if (slides.length === 0) return null;
 
   return (
-    <section className="relative w-full h-[85vh] min-h-[500px] max-h-[800px]">
+    <section className="relative w-full h-[85vh] min-h-[400px] max-h-[600px]">
       <Swiper
         modules={[Autoplay, Navigation, Pagination, EffectFade]}
         effect="fade"
