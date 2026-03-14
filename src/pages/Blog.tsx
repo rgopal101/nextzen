@@ -37,7 +37,7 @@ const Blog = () => {
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
               {posts.map((post: any, i: number) => (
-                <Link to={`/blog/${post.id}`} key={post.id}>
+                <Link to={`/blog/${(post as any).slug || post.id}`} key={post.id}>
                   <motion.article initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ delay: i * 0.06 }} className="bg-card rounded-xl overflow-hidden card-hover border border-border group">
                     <div className="h-44 hero-gradient flex items-center justify-center">
                       {post.featured_image ? (

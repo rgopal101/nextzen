@@ -8,14 +8,16 @@ import AdminLayout from "@/components/AdminLayout";
 import { AdminBreadcrumb } from "@/components/AdminBreadcrumb";
 import { useAdminTable } from "@/hooks/use-admin-table";
 
-interface Post { id: string; title: string; content: string; featured_image: string | null; category: string | null; tags: string[]; seo_title: string | null; meta_description: string | null; status: string; created_at: string; updated_at: string; }
+interface Post { id: string; title: string; slug: string; content: string; featured_image: string | null; category: string | null; tags: string[]; seo_title: string | null; meta_description: string | null; status: string; created_at: string; updated_at: string; }
+
+const generateSlug = (title: string) => title.toLowerCase().replace(/[^a-z0-9\s-]/g, "").replace(/\s+/g, "-").replace(/-+/g, "-").replace(/^-|-$/g, "");
 
 const PostForm = () => {
   const { id } = useParams();
   const navigate = useNavigate();
   const isEdit = Boolean(id);
   const { data: posts, insert, update } = useAdminTable<Post>("posts", "updated_at", false);
-  const [form, setForm] = useState({ title: "", content: "", featured_image: "", category: "", tags: "", seo_title: "", meta_description: "", status: "draft" });
+  const [form, setForm] = useState({ title: "", slug: "", content: "", featured_image: "", category: "", tags: "", seo_title: "", meta_description: "", status: "draft" });
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
