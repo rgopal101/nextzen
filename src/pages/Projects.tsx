@@ -48,7 +48,7 @@ const Projects = () => {
                     {project.category && <span className="text-xs font-medium text-accent uppercase">{project.category}</span>}
                     <h3 className="font-display font-semibold text-lg mt-1 mb-1">{project.title}</h3>
                     {project.client_name && <p className="text-xs text-muted-foreground mb-3">Client: {project.client_name}</p>}
-                    {project.description && <p className="text-sm text-muted-foreground leading-relaxed mb-4">{project.description}</p>}
+                    {project.description && <p className="text-sm text-muted-foreground leading-relaxed mb-4">{(project.description || "").replace(/<[^>]*>/g, "").substring(0, 150)}</p>}
                     {project.tech_used?.length > 0 && (
                       <div className="flex flex-wrap gap-1.5">
                         {project.tech_used.map((t: string) => (

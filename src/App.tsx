@@ -6,6 +6,7 @@ import { BrowserRouter, Routes, Route } from "react-router-dom";
 import { HelmetProvider } from "react-helmet-async";
 import { AuthProvider } from "@/contexts/AuthContext";
 import ProtectedRoute from "@/components/ProtectedRoute";
+import ScrollToTop from "@/components/ScrollToTop";
 
 import Index from "./pages/Index";
 import About from "./pages/About";
@@ -13,6 +14,7 @@ import Services from "./pages/Services";
 import ServiceDetail from "./pages/ServiceDetail";
 import Projects from "./pages/Projects";
 import Blog from "./pages/Blog";
+import BlogPost from "./pages/BlogPost";
 import Contact from "./pages/Contact";
 import Testimonials from "./pages/Testimonials";
 import ClientLogin from "./pages/ClientLogin";
@@ -41,8 +43,11 @@ import AdminInvoices from "./pages/admin/Invoices";
 import AdminLiveChat from "./pages/admin/LiveChat";
 import AdminChatbot from "./pages/admin/Chatbot";
 import AdminEmailTemplates from "./pages/admin/EmailTemplates";
+import AdminSliders from "./pages/admin/Sliders";
+import PageDetails from "./pages/PageDetails";
 import NotFound from "./pages/NotFound";
 import ChatbotWidget from "./components/ChatbotWidget";
+import DynamicFavicon from "./components/DynamicFavicon";
 
 const queryClient = new QueryClient();
 
@@ -58,6 +63,8 @@ const App = () => (
         <Sonner />
         <BrowserRouter>
           <AuthProvider>
+            <ScrollToTop />
+            <DynamicFavicon />
             <Routes>
               {/* Public Routes */}
               <Route path="/" element={<Index />} />
@@ -66,6 +73,7 @@ const App = () => (
               <Route path="/services/:slug" element={<ServiceDetail />} />
               <Route path="/projects" element={<Projects />} />
               <Route path="/blog" element={<Blog />} />
+              <Route path="/blog/:slug" element={<BlogPost />} />
               <Route path="/contact" element={<Contact />} />
               <Route path="/testimonials" element={<Testimonials />} />
               <Route path="/client-login" element={<ClientLogin />} />
@@ -108,7 +116,9 @@ const App = () => (
               <Route path="/admin/live-chat" element={<AdminRoute><AdminLiveChat /></AdminRoute>} />
               <Route path="/admin/chatbot" element={<AdminRoute><AdminChatbot /></AdminRoute>} />
               <Route path="/admin/email-templates" element={<AdminRoute><AdminEmailTemplates /></AdminRoute>} />
+              <Route path="/admin/sliders" element={<AdminRoute><AdminSliders /></AdminRoute>} />
 
+              <Route path="/page/:slug" element={<PageDetails />} />
               <Route path="*" element={<NotFound />} />
             </Routes>
             <ChatbotWidget />

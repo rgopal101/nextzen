@@ -37,24 +37,29 @@ const Blog = () => {
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
               {posts.map((post: any, i: number) => (
-                <motion.article key={post.id} initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ delay: i * 0.06 }} className="bg-card rounded-xl overflow-hidden card-hover border border-border group">
-                  <div className="h-44 hero-gradient flex items-center justify-center">
-                    {post.featured_image ? (
-                      <img src={post.featured_image} alt={post.title} className="w-full h-full object-cover" />
-                    ) : (
-                      <span className="text-primary-foreground/40 text-xs font-medium uppercase tracking-widest">{post.category || "Blog"}</span>
-                    )}
-                  </div>
-                  <div className="p-6">
-                    <div className="flex items-center gap-2 text-xs text-muted-foreground mb-3">
-                      <Calendar size={12} />
-                      <span>{new Date(post.created_at).toLocaleDateString()}</span>
-                      {post.category && <span className="px-2 py-0.5 rounded-full bg-accent/10 text-accent font-medium">{post.category}</span>}
+                <Link to={`/blog/${(post as any).slug || post.id}`} key={post.id}>
+                  <motion.article initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ delay: i * 0.06 }} className="bg-card rounded-xl overflow-hidden card-hover border border-border group">
+                    <div className="h-44 hero-gradient flex items-center justify-center">
+                      {post.featured_image ? (
+                        <img src={post.featured_image} alt={post.title} className="w-full h-full object-cover" />
+                      ) : (
+                        <span className="text-primary-foreground/40 text-xs font-medium uppercase tracking-widest">{post.category || "Blog"}</span>
+                      )}
                     </div>
-                    <h2 className="font-display font-semibold text-lg mb-2 group-hover:text-accent transition-colors">{post.title}</h2>
-                    {post.meta_description && <p className="text-sm text-muted-foreground leading-relaxed mb-4">{post.meta_description}</p>}
-                  </div>
-                </motion.article>
+                    <div className="p-6">
+                      <div className="flex items-center gap-2 text-xs text-muted-foreground mb-3">
+                        <Calendar size={12} />
+                        <span>{new Date(post.created_at).toLocaleDateString()}</span>
+                        {post.category && <span className="px-2 py-0.5 rounded-full bg-accent/10 text-accent font-medium">{post.category}</span>}
+                      </div>
+                      <h2 className="font-display font-semibold text-lg mb-2 group-hover:text-accent transition-colors">{post.title}</h2>
+                      {post.meta_description && <p className="text-sm text-muted-foreground leading-relaxed mb-4">{post.meta_description}</p>}
+                      <span className="text-accent text-sm font-medium inline-flex items-center gap-1 group-hover:gap-2 transition-all">
+                        Read More <ArrowRight size={14} />
+                      </span>
+                    </div>
+                  </motion.article>
+                </Link>
               ))}
             </div>
           )}

@@ -3,7 +3,8 @@ import { Link, useNavigate, useLocation } from "react-router-dom";
 import {
   LayoutDashboard, FileText, Newspaper, Briefcase, FolderOpen, MessageSquare,
   Users, Menu as MenuIcon, Settings, Shield, Activity, Database, LogOut, Bell,
-  Receipt, MessagesSquare, Bot, Mail, ChevronDown, ChevronRight, Plus, List
+  Receipt, MessagesSquare, Bot, Mail, ChevronDown, ChevronRight, Plus, List,
+  Image as ImageIcon
 } from "lucide-react";
 import {
   Sidebar, SidebarContent, SidebarGroup, SidebarGroupContent, SidebarGroupLabel,
@@ -15,7 +16,8 @@ import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
-import logo from "@/assets/logo.png";
+import defaultLogo from "@/assets/logo.png";
+import { useSiteSettings } from "@/hooks/use-site-settings";
 
 interface MenuItem {
   title: string;
@@ -26,6 +28,7 @@ interface MenuItem {
 
 const menuItems: MenuItem[] = [
   { title: "Dashboard", url: "/admin", icon: LayoutDashboard },
+  { title: "Homepage Slider", url: "/admin/sliders", icon: ImageIcon },
   {
     title: "Manage Pages", url: "/admin/pages", icon: FileText,
     children: [
@@ -94,13 +97,16 @@ function AdminSidebar() {
   const { state } = useSidebar();
   const collapsed = state === "collapsed";
   const location = useLocation();
+  const { data: settings } = useSiteSettings();
+  const branding = settings?.branding || {};
+  const adminLogo = branding.admin_logo || defaultLogo;
 
   return (
     <Sidebar collapsible="icon" className="border-r-0">
       <SidebarContent className="bg-sidebar">
         <div className="p-4 border-b border-sidebar-border">
           <Link to="/admin" className="flex items-center gap-2">
-            <img src={logo} alt="Nextzen Softech" className="h-8 w-auto brightness-0 invert" />
+            <img src={adminLogo} alt="Nextzen Softech" className="h-8 w-auto brightness-0 invert" />
           </Link>
         </div>
         <SidebarGroup>

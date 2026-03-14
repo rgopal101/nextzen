@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { Save, Send, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -7,28 +7,33 @@ import { Textarea } from "@/components/ui/textarea";
 import AdminLayout from "@/components/AdminLayout";
 import { AdminBreadcrumb } from "@/components/AdminBreadcrumb";
 import { useAdminTable } from "@/hooks/use-admin-table";
+import ReactQuill from "react-quill-new";
+import "react-quill-new/dist/quill.snow.css";
 
-interface Post { id: string; title: string; content: string; featured_image: string | null; category: string | null; tags: string[]; seo_title: string | null; meta_description: string | null; status: string; created_at: string; updated_at: string; }
+interface Post { id: string; title: string; slug: string; content: string; featured_image: string | null; category: string | null; tags: string[]; seo_title: string | null; meta_description: string | null; status: string; created_at: string; updated_at: string; }
+
+const generateSlug = (title: string) => title.toLowerCase().replace(/[^a-z0-9\s-]/g, "").replace(/\s+/g, "-").replace(/-+/g, "-").replace(/^-|-$/g, "");
 
 const PostForm = () => {
   const { id } = useParams();
   const navigate = useNavigate();
   const isEdit = Boolean(id);
   const { data: posts, insert, update } = useAdminTable<Post>("posts", "updated_at", false);
-  const [form, setForm] = useState({ title: "", content: "", featured_image: "", category: "", tags: "", seo_title: "", meta_description: "", status: "draft" });
+  const [form, setForm] = useState({ title: "", slug: "", content: "", featured_image: "", category: "", tags: "", seo_title: "", meta_description: "", status: "draft" });
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
     if (isEdit && posts.length) {
       const post = posts.find(p => p.id === id);
-      if (post) setForm({ title: post.title, content: post.content || "", featured_image: post.featured_image || "", category: post.category || "", tags: (post.tags || []).join(", "), seo_title: post.seo_title || "", meta_description: post.meta_description || "", status: post.status });
+      if (post) setForm({ title: post.title, slug: post.slug || "", content: post.content || "", featured_image: post.featured_image || "", category: post.category || "", tags: (post.tags || []).join(", "), seo_title: post.seo_title || "", meta_description: post.meta_description || "", status: post.status });
     }
   }, [isEdit, id, posts]);
 
   const handleSave = async (status?: string) => {
     if (!form.title) return;
     setSaving(true);
-    const payload = { ...form, tags: form.tags.split(",").map(t => t.trim()).filter(Boolean), ...(status ? { status } : {}) };
+    const slug = form.slug || generateSlug(form.title);
+    const payload = { ...form, slug, tags: form.tags.split(",").map(t => t.trim()).filter(Boolean), ...(status ? { status } : {}) };
     try {
       if (isEdit && id) { await update({ id, ...payload }); }
       else { await insert(payload as any); }
@@ -36,7 +41,26 @@ const PostForm = () => {
     } finally { setSaving(false); }
   };
 
-  const set = (key: string, val: string) => setForm(f => ({ ...f, [key]: val }));
+  const set = (key: string, val: string) => {
+    setForm(f => {
+      const updated = { ...f, [key]: val };
+      if (key === "title" && !isEdit) updated.slug = generateSlug(val);
+      return updated;
+    });
+  };
+
+  const quillModules = useMemo(() => ({
+    toolbar: [
+      [{ header: [1, 2, 3, 4, 5, 6, false] }],
+      ["bold", "italic", "underline", "strike"],
+      [{ list: "ordered" }, { list: "bullet" }],
+      [{ align: [] }],
+      ["blockquote", "code-block"],
+      ["link", "image"],
+      [{ color: [] }, { background: [] }],
+      ["clean"],
+    ],
+  }), []);
 
   return (
     <AdminLayout>
@@ -53,7 +77,20 @@ const PostForm = () => {
         <div className="lg:col-span-2 space-y-6">
           <div className="bg-card rounded-xl border border-border p-6 space-y-4">
             <div><label className="text-sm font-medium mb-1.5 block">Post Title *</label><Input value={form.title} onChange={e => set("title", e.target.value)} placeholder="Enter post title" className="text-lg" /></div>
-            <div><label className="text-sm font-medium mb-1.5 block">Content</label><Textarea value={form.content} onChange={e => set("content", e.target.value)} rows={16} placeholder="Write your blog post content..." className="font-mono text-sm" /></div>
+            <div><label className="text-sm font-medium mb-1.5 block">Slug</label><Input value={form.slug} onChange={e => set("slug", e.target.value)} placeholder="post-url-slug" className="text-sm" /></div>
+            <div>
+              <label className="text-sm font-medium mb-1.5 block">Content</label>
+              <div className="bg-background rounded-md border border-input">
+                <ReactQuill
+                  theme="snow"
+                  value={form.content}
+                  onChange={(val) => set("content", val)}
+                  modules={quillModules}
+                  placeholder="Write your blog post content..."
+                  style={{ minHeight: 300 }}
+                />
+              </div>
+            </div>
           </div>
         </div>
         <div className="space-y-6">
