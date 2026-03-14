@@ -114,6 +114,7 @@ const App = () => (
               <Route path="/admin/live-chat" element={<AdminRoute><AdminLiveChat /></AdminRoute>} />
               <Route path="/admin/chatbot" element={<AdminRoute><AdminChatbot /></AdminRoute>} />
               <Route path="/admin/email-templates" element={<AdminRoute><AdminEmailTemplates /></AdminRoute>} />
+              <Route path="/admin/sliders" element={<AdminRoute><AdminSliders /></AdminRoute>} />
 
               <Route path="/page/:slug" element={<PageDetails />} />
               <Route path="*" element={<NotFound />} />
