@@ -107,12 +107,12 @@ const AdminBackup = () => {
       const response = await supabase.functions.invoke("database-backup", {});
       if (response.error) throw new Error(response.error.message);
 
-      const jsonString = JSON.stringify(response.data, null, 2);
-      const blob = new Blob([jsonString], { type: "application/json" });
+      const sqlContent = response.data.sql;
+      const blob = new Blob([sqlContent], { type: "application/sql" });
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = `${backup.name}.json`;
+      a.download = `${backup.name}.sql`;
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);
