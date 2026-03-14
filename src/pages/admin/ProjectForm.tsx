@@ -58,7 +58,19 @@ const ProjectForm = () => {
               <div><label className="text-sm font-medium mb-1.5 block">Project Title *</label><Input value={form.title} onChange={e => set("title", e.target.value)} placeholder="Project name" /></div>
               <div><label className="text-sm font-medium mb-1.5 block">Client Name</label><Input value={form.client_name} onChange={e => set("client_name", e.target.value)} placeholder="Client company" /></div>
             </div>
-            <div><label className="text-sm font-medium mb-1.5 block">Project Description</label><Textarea value={form.description} onChange={e => set("description", e.target.value)} rows={8} placeholder="Describe the project..." /></div>
+            <div>
+              <label className="text-sm font-medium mb-1.5 block">Project Description</label>
+              <div className="bg-background rounded-md border border-input">
+                <ReactQuill
+                  theme="snow"
+                  value={form.description}
+                  onChange={(val) => set("description", val)}
+                  modules={quillModules}
+                  placeholder="Describe the project..."
+                  style={{ minHeight: 250 }}
+                />
+              </div>
+            </div>
             <div className="grid sm:grid-cols-2 gap-4">
               <div><label className="text-sm font-medium mb-1.5 block">Technology Used</label><Input value={form.tech_used} onChange={e => set("tech_used", e.target.value)} placeholder="React, Node.js, etc." /></div>
               <div><label className="text-sm font-medium mb-1.5 block">Project URL</label><Input value={form.project_url} onChange={e => set("project_url", e.target.value)} placeholder="https://..." /></div>

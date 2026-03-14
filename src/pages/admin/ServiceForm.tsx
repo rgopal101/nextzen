@@ -57,7 +57,19 @@ const ServiceForm = () => {
           <div className="bg-card rounded-xl border border-border p-6 space-y-4">
             <div><label className="text-sm font-medium mb-1.5 block">Service Title *</label><Input value={form.title} onChange={e => set("title", e.target.value)} placeholder="e.g. Web Development" className="text-lg" /></div>
             <div><label className="text-sm font-medium mb-1.5 block">Slug</label><Input value={form.slug} onChange={e => set("slug", e.target.value)} placeholder="auto-generated" /></div>
-            <div><label className="text-sm font-medium mb-1.5 block">Short Description</label><Textarea value={form.description} onChange={e => set("description", e.target.value)} rows={4} placeholder="Brief description of the service" /></div>
+            <div>
+              <label className="text-sm font-medium mb-1.5 block">Description</label>
+              <div className="bg-background rounded-md border border-input">
+                <ReactQuill
+                  theme="snow"
+                  value={form.description}
+                  onChange={(val) => set("description", val)}
+                  modules={quillModules}
+                  placeholder="Describe the service..."
+                  style={{ minHeight: 200 }}
+                />
+              </div>
+            </div>
           </div>
         </div>
         <div className="space-y-6">
