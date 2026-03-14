@@ -3,17 +3,89 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
-import { Save } from "lucide-react";
+import { Save, Upload, Trash2, Image as ImageIcon } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import AdminLayout from "@/components/AdminLayout";
 
+const LogoUploadField = ({
+  label,
+  value,
+  onChange,
+  bucket = "branding",
+  hint,
+}: {
+  label: string;
+  value: string;
+  onChange: (url: string) => void;
+  bucket?: string;
+  hint?: string;
+}) => {
+  const { toast } = useToast();
+  const [uploading, setUploading] = useState(false);
+
+  const handleUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setUploading(true);
+    try {
+      const ext = file.name.split(".").pop();
+      const fileName = `${label.toLowerCase().replace(/\s+/g, "-")}-${Date.now()}.${ext}`;
+      const { error } = await supabase.storage.from(bucket).upload(fileName, file, { upsert: true });
+      if (error) throw error;
+      const { data: urlData } = supabase.storage.from(bucket).getPublicUrl(fileName);
+      onChange(urlData.publicUrl);
+      toast({ title: `${label} uploaded` });
+    } catch (err: any) {
+      toast({ title: "Upload failed", description: err.message, variant: "destructive" });
+    } finally {
+      setUploading(false);
+    }
+  };
+
+  return (
+    <div className="space-y-2">
+      <label className="text-sm font-medium block">{label}</label>
+      {hint && <p className="text-xs text-muted-foreground">{hint}</p>}
+      {value ? (
+        <div className="relative inline-block">
+          <img
+            src={value}
+            alt={label}
+            className="h-16 max-w-[200px] object-contain rounded-lg border border-border bg-muted/30 p-2"
+          />
+          <button
+            onClick={() => onChange("")}
+            className="absolute -top-2 -right-2 bg-destructive text-destructive-foreground rounded-full p-1 shadow-sm hover:scale-110 transition-transform"
+          >
+            <Trash2 size={12} />
+          </button>
+        </div>
+      ) : (
+        <div className="w-[200px] h-16 rounded-lg border border-dashed border-border bg-muted/20 flex items-center justify-center">
+          <ImageIcon size={20} className="text-muted-foreground" />
+        </div>
+      )}
+      <label className="flex items-center gap-2 px-3 py-1.5 border border-dashed border-border rounded-lg cursor-pointer hover:bg-muted/50 transition-colors w-fit">
+        <Upload size={14} className="text-muted-foreground" />
+        <span className="text-xs text-muted-foreground">{uploading ? "Uploading..." : "Upload"}</span>
+        <input type="file" accept="image/*" className="hidden" onChange={handleUpload} disabled={uploading} />
+      </label>
+      <Input
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        placeholder="Or paste URL"
+        className="text-xs"
+      />
+    </div>
+  );
+};
+
 const AdminSettings = () => {
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
-  // Load all settings
   const { data: allSettings = {} } = useQuery({
     queryKey: ["site-settings"],
     queryFn: async () => {
@@ -27,11 +99,13 @@ const AdminSettings = () => {
   const [website, setWebsite] = useState<any>({});
   const [seo, setSeo] = useState<any>({});
   const [scripts, setScripts] = useState<any>({});
+  const [branding, setBranding] = useState<any>({});
 
   useEffect(() => {
     if (allSettings.website) setWebsite(allSettings.website);
     if (allSettings.seo) setSeo(allSettings.seo);
     if (allSettings.scripts) setScripts(allSettings.scripts);
+    if (allSettings.branding) setBranding(allSettings.branding);
   }, [allSettings]);
 
   const saveSetting = useMutation({
@@ -41,6 +115,7 @@ const AdminSettings = () => {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["site-settings"] });
+      queryClient.invalidateQueries({ queryKey: ["site-settings-public"] });
       toast({ title: "Settings saved" });
     },
     onError: (err: any) => toast({ title: "Error", description: err.message, variant: "destructive" }),
@@ -49,6 +124,7 @@ const AdminSettings = () => {
   const wSet = (k: string, v: string) => setWebsite((p: any) => ({ ...p, [k]: v }));
   const sSet = (k: string, v: string) => setSeo((p: any) => ({ ...p, [k]: v }));
   const scSet = (k: string, v: string) => setScripts((p: any) => ({ ...p, [k]: v }));
+  const bSet = (k: string, v: string) => setBranding((p: any) => ({ ...p, [k]: v }));
 
   return (
     <AdminLayout>
@@ -58,12 +134,54 @@ const AdminSettings = () => {
           <p className="text-sm text-muted-foreground mt-1">Configure your website settings</p>
         </div>
 
-        <Tabs defaultValue="website" className="w-full">
+        <Tabs defaultValue="branding" className="w-full">
           <TabsList className="bg-muted border border-border">
+            <TabsTrigger value="branding">Branding</TabsTrigger>
             <TabsTrigger value="website">Website</TabsTrigger>
             <TabsTrigger value="seo">SEO</TabsTrigger>
             <TabsTrigger value="scripts">Scripts</TabsTrigger>
           </TabsList>
+
+          {/* Branding Tab */}
+          <TabsContent value="branding" className="mt-6">
+            <div className="bg-card rounded-xl p-6 border border-border space-y-6">
+              <h3 className="font-display font-semibold">Logo & Favicon Management</h3>
+              <p className="text-sm text-muted-foreground -mt-4">Upload and manage logos used across the website and admin panel.</p>
+
+              <div className="grid sm:grid-cols-2 gap-8">
+                <LogoUploadField
+                  label="Header Logo"
+                  value={branding.header_logo || ""}
+                  onChange={(v) => bSet("header_logo", v)}
+                  hint="Displayed in the website navigation bar"
+                />
+                <LogoUploadField
+                  label="Footer Logo"
+                  value={branding.footer_logo || ""}
+                  onChange={(v) => bSet("footer_logo", v)}
+                  hint="Displayed in the website footer"
+                />
+                <LogoUploadField
+                  label="Admin Logo"
+                  value={branding.admin_logo || ""}
+                  onChange={(v) => bSet("admin_logo", v)}
+                  hint="Displayed in the admin panel sidebar"
+                />
+                <LogoUploadField
+                  label="Favicon"
+                  value={branding.favicon || ""}
+                  onChange={(v) => bSet("favicon", v)}
+                  hint="Browser tab icon (recommended: .ico or .png, 32×32 or 64×64)"
+                />
+              </div>
+            </div>
+
+            <div className="mt-6">
+              <Button variant="accent" onClick={() => saveSetting.mutate({ key: "branding", value: branding })}>
+                <Save size={16} /> Save Branding
+              </Button>
+            </div>
+          </TabsContent>
 
           <TabsContent value="website" className="mt-6">
             <div className="bg-card rounded-xl p-6 border border-border space-y-5">
@@ -71,10 +189,6 @@ const AdminSettings = () => {
               <div className="grid sm:grid-cols-2 gap-4">
                 <div><label className="text-sm font-medium mb-1.5 block">Site Title</label><Input value={website.site_title || ""} onChange={e => wSet("site_title", e.target.value)} /></div>
                 <div><label className="text-sm font-medium mb-1.5 block">Tagline</label><Input value={website.tagline || ""} onChange={e => wSet("tagline", e.target.value)} /></div>
-              </div>
-              <div className="grid sm:grid-cols-2 gap-4">
-                <div><label className="text-sm font-medium mb-1.5 block">Logo URL</label><Input value={website.logo_url || ""} onChange={e => wSet("logo_url", e.target.value)} /></div>
-                <div><label className="text-sm font-medium mb-1.5 block">Favicon URL</label><Input value={website.favicon_url || ""} onChange={e => wSet("favicon_url", e.target.value)} /></div>
               </div>
               <div><label className="text-sm font-medium mb-1.5 block">Footer Text</label><Input value={website.footer_text || ""} onChange={e => wSet("footer_text", e.target.value)} /></div>
             </div>
