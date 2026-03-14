@@ -2,8 +2,40 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version",
 };
+
+function escapeSQL(value: any): string {
+  if (value === null || value === undefined) return "NULL";
+  if (typeof value === "boolean") return value ? "TRUE" : "FALSE";
+  if (typeof value === "number") return String(value);
+  if (Array.isArray(value)) {
+    return `ARRAY[${value.map((v) => escapeSQL(v)).join(",")}]`;
+  }
+  if (typeof value === "object") {
+    return `'${JSON.stringify(value).replace(/'/g, "''")}'::jsonb`;
+  }
+  return `'${String(value).replace(/'/g, "''")}'`;
+}
+
+function generateInsertSQL(tableName: string, rows: any[]): string {
+  if (!rows || rows.length === 0) return `-- Table: ${tableName} (0 rows)\n`;
+
+  const columns = Object.keys(rows[0]);
+  const colList = columns.map((c) => `"${c}"`).join(", ");
+
+  let sql = `-- Table: ${tableName} (${rows.length} rows)\n`;
+  sql += `-- Disable triggers for clean import\n`;
+  sql += `ALTER TABLE public."${tableName}" DISABLE TRIGGER ALL;\n\n`;
+
+  for (const row of rows) {
+    const values = columns.map((col) => escapeSQL(row[col])).join(", ");
+    sql += `INSERT INTO public."${tableName}" (${colList}) VALUES (${values}) ON CONFLICT DO NOTHING;\n`;
+  }
+
+  sql += `\nALTER TABLE public."${tableName}" ENABLE TRIGGER ALL;\n\n`;
+  return sql;
+}
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") {
@@ -22,7 +54,7 @@ Deno.serve(async (req) => {
     const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
     const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 
-    // Verify user is admin using their token
+    // Verify user is admin
     const userClient = createClient(supabaseUrl, Deno.env.get("SUPABASE_ANON_KEY")!, {
       global: { headers: { Authorization: authHeader } },
     });
@@ -34,7 +66,6 @@ Deno.serve(async (req) => {
       });
     }
 
-    // Check admin role
     const adminClient = createClient(supabaseUrl, serviceRoleKey);
     const { data: roleData } = await adminClient
       .from("user_roles")
@@ -50,7 +81,6 @@ Deno.serve(async (req) => {
       });
     }
 
-    // Export all public tables
     const tables = [
       "activity_logs",
       "chatbot_faqs",
@@ -68,30 +98,42 @@ Deno.serve(async (req) => {
       "user_roles",
     ];
 
-    const backup: Record<string, any> = {
-      metadata: {
-        created_at: new Date().toISOString(),
-        created_by: user.email,
-        tables: tables,
-      },
-    };
+    let sqlDump = `-- =============================================\n`;
+    sqlDump += `-- Complete Database Backup\n`;
+    sqlDump += `-- Generated: ${new Date().toISOString()}\n`;
+    sqlDump += `-- By: ${user.email}\n`;
+    sqlDump += `-- =============================================\n\n`;
+    sqlDump += `BEGIN;\n\n`;
+
+    let totalRows = 0;
 
     for (const table of tables) {
       const { data, error } = await adminClient.from(table).select("*");
       if (error) {
-        backup[table] = { error: error.message, data: [] };
+        sqlDump += `-- ERROR exporting ${table}: ${error.message}\n\n`;
       } else {
-        backup[table] = { count: data?.length || 0, data: data || [] };
+        totalRows += data?.length || 0;
+        sqlDump += generateInsertSQL(table, data || []);
       }
     }
 
-    return new Response(JSON.stringify(backup, null, 2), {
-      headers: {
-        ...corsHeaders,
-        "Content-Type": "application/json",
-        "Content-Disposition": `attachment; filename="backup_${new Date().toISOString().split("T")[0]}.json"`,
-      },
-    });
+    sqlDump += `COMMIT;\n`;
+    sqlDump += `\n-- Backup complete: ${tables.length} tables, ${totalRows} total rows\n`;
+
+    return new Response(
+      JSON.stringify({
+        sql: sqlDump,
+        metadata: {
+          created_at: new Date().toISOString(),
+          created_by: user.email,
+          tables: tables.length,
+          total_rows: totalRows,
+        },
+      }),
+      {
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      }
+    );
   } catch (error) {
     return new Response(JSON.stringify({ error: error.message }), {
       status: 500,
