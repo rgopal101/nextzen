@@ -62,6 +62,7 @@ const PostForm = () => {
         <div className="lg:col-span-2 space-y-6">
           <div className="bg-card rounded-xl border border-border p-6 space-y-4">
             <div><label className="text-sm font-medium mb-1.5 block">Post Title *</label><Input value={form.title} onChange={e => set("title", e.target.value)} placeholder="Enter post title" className="text-lg" /></div>
+            <div><label className="text-sm font-medium mb-1.5 block">Slug</label><Input value={form.slug} onChange={e => set("slug", e.target.value)} placeholder="post-url-slug" className="text-sm" /></div>
             <div><label className="text-sm font-medium mb-1.5 block">Content</label><Textarea value={form.content} onChange={e => set("content", e.target.value)} rows={16} placeholder="Write your blog post content..." className="font-mono text-sm" /></div>
           </div>
         </div>
