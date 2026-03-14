@@ -64,6 +64,7 @@ const App = () => (
         <BrowserRouter>
           <AuthProvider>
             <ScrollToTop />
+            <DynamicFavicon />
             <Routes>
               {/* Public Routes */}
               <Route path="/" element={<Index />} />
