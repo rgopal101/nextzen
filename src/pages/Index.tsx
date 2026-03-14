@@ -94,13 +94,22 @@ const Index = () => {
   const ServiceCard = ({ service, i }: { service: any; i: number }) => {
     const IconComp = iconMap[service.icon] || Globe;
     return (
-      <div className="bg-card rounded-xl p-7 card-hover border border-border group h-full">
-        <div className="w-12 h-12 rounded-lg accent-gradient flex items-center justify-center mb-5 group-hover:glow-red transition-shadow">
-          <IconComp size={22} className="text-accent-foreground" />
+      <Link to={`/services/${service.slug}`} className="block h-full">
+        <div className="bg-card rounded-xl overflow-hidden card-hover border border-border group h-full flex flex-col">
+          {service.image ? (
+            <div className="h-44 overflow-hidden">
+              <img src={service.image} alt={service.title} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
+            </div>
+          ) : null}
+          <div className="p-7 flex-1 flex flex-col">
+            <div className="w-12 h-12 rounded-lg accent-gradient flex items-center justify-center mb-5 group-hover:glow-red transition-shadow">
+              <IconComp size={22} className="text-accent-foreground" />
+            </div>
+            <h3 className="font-display font-semibold text-lg mb-2">{service.title}</h3>
+            <p className="text-muted-foreground text-sm leading-relaxed">{(service.description || "").replace(/<[^>]*>/g, "").substring(0, 150)}...</p>
+          </div>
         </div>
-        <h3 className="font-display font-semibold text-lg mb-2">{service.title}</h3>
-        <p className="text-muted-foreground text-sm leading-relaxed">{(service.description || "").replace(/<[^>]*>/g, "").substring(0, 150)}...</p>
-      </div>
+      </Link>
     );
   };
 
