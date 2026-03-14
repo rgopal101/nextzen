@@ -30,7 +30,8 @@ const PostForm = () => {
   const handleSave = async (status?: string) => {
     if (!form.title) return;
     setSaving(true);
-    const payload = { ...form, tags: form.tags.split(",").map(t => t.trim()).filter(Boolean), ...(status ? { status } : {}) };
+    const slug = form.slug || generateSlug(form.title);
+    const payload = { ...form, slug, tags: form.tags.split(",").map(t => t.trim()).filter(Boolean), ...(status ? { status } : {}) };
     try {
       if (isEdit && id) { await update({ id, ...payload }); }
       else { await insert(payload as any); }
