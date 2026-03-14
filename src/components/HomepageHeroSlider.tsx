@@ -74,8 +74,9 @@ const HomepageHeroSlider = () => {
               <div className="relative w-full h-full">
                 {/* Background image */}
                 <div
-                  className="absolute inset-0 bg-cover bg-center bg-no-repeat transition-transform duration-[8000ms] ease-out"
+                  className="absolute inset-0 bg-cover bg-center bg-no-repeat transition-transform ease-out"
                   style={{
+                    transitionDuration: "8000ms",
                     backgroundImage: `url(${slide.background_image})`,
                     transform: isActive ? "scale(1.08)" : "scale(1)",
                   }}
