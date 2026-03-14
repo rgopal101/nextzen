@@ -101,6 +101,51 @@ export type Database = {
         }
         Relationships: []
       }
+      homepage_sliders: {
+        Row: {
+          background_image: string | null
+          button_link: string | null
+          button_text: string | null
+          created_at: string
+          id: string
+          order_no: number
+          secondary_button_link: string | null
+          secondary_button_text: string | null
+          status: string
+          subtitle: string | null
+          title: string
+          updated_at: string
+        }
+        Insert: {
+          background_image?: string | null
+          button_link?: string | null
+          button_text?: string | null
+          created_at?: string
+          id?: string
+          order_no?: number
+          secondary_button_link?: string | null
+          secondary_button_text?: string | null
+          status?: string
+          subtitle?: string | null
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          background_image?: string | null
+          button_link?: string | null
+          button_text?: string | null
+          created_at?: string
+          id?: string
+          order_no?: number
+          secondary_button_link?: string | null
+          secondary_button_text?: string | null
+          status?: string
+          subtitle?: string | null
+          title?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       invoices: {
         Row: {
           amount: number
