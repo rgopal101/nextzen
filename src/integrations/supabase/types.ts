@@ -68,6 +68,54 @@ export type Database = {
         }
         Relationships: []
       }
+      clients: {
+        Row: {
+          address: string | null
+          city: string | null
+          company_name: string | null
+          country: string | null
+          created_at: string
+          email: string | null
+          gst_number: string | null
+          id: string
+          mobile: string | null
+          name: string
+          pincode: string | null
+          state: string | null
+          updated_at: string
+        }
+        Insert: {
+          address?: string | null
+          city?: string | null
+          company_name?: string | null
+          country?: string | null
+          created_at?: string
+          email?: string | null
+          gst_number?: string | null
+          id?: string
+          mobile?: string | null
+          name: string
+          pincode?: string | null
+          state?: string | null
+          updated_at?: string
+        }
+        Update: {
+          address?: string | null
+          city?: string | null
+          company_name?: string | null
+          country?: string | null
+          created_at?: string
+          email?: string | null
+          gst_number?: string | null
+          id?: string
+          mobile?: string | null
+          name?: string
+          pincode?: string | null
+          state?: string | null
+          updated_at?: string
+        }
+        Relationships: []
+      }
       email_templates: {
         Row: {
           body: string
@@ -146,17 +194,66 @@ export type Database = {
         }
         Relationships: []
       }
+      invoice_items: {
+        Row: {
+          amount: number
+          created_at: string
+          description: string | null
+          id: string
+          invoice_id: string
+          qty: number
+          rate: number
+          service_name: string
+        }
+        Insert: {
+          amount?: number
+          created_at?: string
+          description?: string | null
+          id?: string
+          invoice_id: string
+          qty?: number
+          rate?: number
+          service_name: string
+        }
+        Update: {
+          amount?: number
+          created_at?: string
+          description?: string | null
+          id?: string
+          invoice_id?: string
+          qty?: number
+          rate?: number
+          service_name?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "invoice_items_invoice_id_fkey"
+            columns: ["invoice_id"]
+            isOneToOne: false
+            referencedRelation: "invoices"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       invoices: {
         Row: {
           amount: number
           client_email: string | null
+          client_gst: string | null
+          client_id: string | null
           client_name: string
+          client_phone: string | null
+          company_gst: string | null
           created_at: string
           due_date: string | null
+          gst_percent: number
           id: string
+          invoice_date: string | null
           invoice_number: string
+          notes: string | null
           service: string | null
           status: string
+          subtotal: number
           tax: number
           total: number
           updated_at: string
@@ -164,13 +261,21 @@ export type Database = {
         Insert: {
           amount?: number
           client_email?: string | null
+          client_gst?: string | null
+          client_id?: string | null
           client_name: string
+          client_phone?: string | null
+          company_gst?: string | null
           created_at?: string
           due_date?: string | null
+          gst_percent?: number
           id?: string
+          invoice_date?: string | null
           invoice_number: string
+          notes?: string | null
           service?: string | null
           status?: string
+          subtotal?: number
           tax?: number
           total?: number
           updated_at?: string
@@ -178,18 +283,34 @@ export type Database = {
         Update: {
           amount?: number
           client_email?: string | null
+          client_gst?: string | null
+          client_id?: string | null
           client_name?: string
+          client_phone?: string | null
+          company_gst?: string | null
           created_at?: string
           due_date?: string | null
+          gst_percent?: number
           id?: string
+          invoice_date?: string | null
           invoice_number?: string
+          notes?: string | null
           service?: string | null
           status?: string
+          subtotal?: number
           tax?: number
           total?: number
           updated_at?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "invoices_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "clients"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       leads: {
         Row: {
