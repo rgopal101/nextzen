@@ -100,6 +100,7 @@ const AdminSettings = () => {
   const [seo, setSeo] = useState<any>({});
   const [scripts, setScripts] = useState<any>({});
   const [branding, setBranding] = useState<any>({});
+  const [company, setCompany] = useState<any>({});
 
   useEffect(() => {
     if (allSettings.website) setWebsite(allSettings.website);
