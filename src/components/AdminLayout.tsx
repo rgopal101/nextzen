@@ -70,7 +70,18 @@ const menuItems: MenuItem[] = [
       { title: "Lead List", url: "/admin/leads", icon: List },
     ],
   },
-  { title: "Invoices", url: "/admin/invoices", icon: Receipt },
+  {
+    title: "Clients", url: "/admin/clients", icon: UserRound,
+    children: [
+      { title: "Client List", url: "/admin/clients", icon: List },
+    ],
+  },
+  {
+    title: "Invoices", url: "/admin/invoices", icon: Receipt,
+    children: [
+      { title: "Invoice List", url: "/admin/invoices", icon: List },
+    ],
+  },
   { title: "Live Chat", url: "/admin/live-chat", icon: MessagesSquare },
   { title: "AI Chatbot", url: "/admin/chatbot", icon: Bot },
   { title: "Email Templates", url: "/admin/email-templates", icon: Mail },
