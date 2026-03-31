@@ -150,7 +150,10 @@ export type Database = {
         Row: {
           amount: number
           client_email: string | null
+          client_gst: string | null
           client_name: string
+          client_phone: string | null
+          company_gst: string | null
           created_at: string
           due_date: string | null
           id: string
@@ -164,7 +167,10 @@ export type Database = {
         Insert: {
           amount?: number
           client_email?: string | null
+          client_gst?: string | null
           client_name: string
+          client_phone?: string | null
+          company_gst?: string | null
           created_at?: string
           due_date?: string | null
           id?: string
@@ -178,7 +184,10 @@ export type Database = {
         Update: {
           amount?: number
           client_email?: string | null
+          client_gst?: string | null
           client_name?: string
+          client_phone?: string | null
+          company_gst?: string | null
           created_at?: string
           due_date?: string | null
           id?: string

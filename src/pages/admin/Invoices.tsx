@@ -6,13 +6,13 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 import AdminLayout from "@/components/AdminLayout";
 import { useAdminTable } from "@/hooks/use-admin-table";
 
-interface Invoice { id: string; invoice_number: string; client_name: string; client_email: string | null; service: string | null; amount: number; tax: number; total: number; due_date: string | null; status: string; created_at: string; updated_at: string; }
+interface Invoice { id: string; invoice_number: string; client_name: string; client_email: string | null; client_phone: string | null; client_gst: string | null; company_gst: string | null; service: string | null; amount: number; tax: number; total: number; due_date: string | null; status: string; created_at: string; updated_at: string; }
 
 const AdminInvoices = () => {
   const { data: invoices, isLoading, insert, update, remove } = useAdminTable<Invoice>("invoices", "created_at", false);
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState("");
-  const [form, setForm] = useState({ invoice_number: "", client_name: "", client_email: "", service: "", amount: "", tax: "", due_date: "", status: "pending" });
+  const [form, setForm] = useState({ invoice_number: "", client_name: "", client_email: "", client_phone: "", client_gst: "", company_gst: "", service: "", amount: "", tax: "", due_date: "", status: "pending" });
 
   const handleSave = async () => {
     if (!form.client_name || !form.amount) return;
@@ -23,12 +23,15 @@ const AdminInvoices = () => {
       invoice_number: invNum,
       client_name: form.client_name,
       client_email: form.client_email || null,
+      client_phone: form.client_phone || null,
+      client_gst: form.client_gst || null,
+      company_gst: form.company_gst || null,
       service: form.service || null,
       amount, tax, total: amount + tax,
       due_date: form.due_date || null,
       status: form.status,
     } as any);
-    setForm({ invoice_number: "", client_name: "", client_email: "", service: "", amount: "", tax: "", due_date: "", status: "pending" });
+    setForm({ invoice_number: "", client_name: "", client_email: "", client_phone: "", client_gst: "", company_gst: "", service: "", amount: "", tax: "", due_date: "", status: "pending" });
     setOpen(false);
   };
 
@@ -61,8 +64,15 @@ const AdminInvoices = () => {
                   <div><label className="text-sm font-medium mb-1.5 block">Invoice Number</label><Input value={form.invoice_number} onChange={e => setForm(f => ({ ...f, invoice_number: e.target.value }))} placeholder="INV-005 (auto)" /></div>
                   <div><label className="text-sm font-medium mb-1.5 block">Due Date</label><Input type="date" value={form.due_date} onChange={e => setForm(f => ({ ...f, due_date: e.target.value }))} /></div>
                 </div>
-                <div><label className="text-sm font-medium mb-1.5 block">Client Name *</label><Input value={form.client_name} onChange={e => setForm(f => ({ ...f, client_name: e.target.value }))} /></div>
-                <div><label className="text-sm font-medium mb-1.5 block">Client Email</label><Input value={form.client_email} onChange={e => setForm(f => ({ ...f, client_email: e.target.value }))} /></div>
+                <div><label className="text-sm font-medium mb-1.5 block">Our GST Number</label><Input value={form.company_gst} onChange={e => setForm(f => ({ ...f, company_gst: e.target.value }))} placeholder="e.g. 27AABCU9603R1ZM" /></div>
+                <div className="grid grid-cols-2 gap-4">
+                  <div><label className="text-sm font-medium mb-1.5 block">Client Name *</label><Input value={form.client_name} onChange={e => setForm(f => ({ ...f, client_name: e.target.value }))} /></div>
+                  <div><label className="text-sm font-medium mb-1.5 block">Client Phone</label><Input value={form.client_phone} onChange={e => setForm(f => ({ ...f, client_phone: e.target.value }))} placeholder="+91 9876543210" /></div>
+                </div>
+                <div className="grid grid-cols-2 gap-4">
+                  <div><label className="text-sm font-medium mb-1.5 block">Client Email</label><Input value={form.client_email} onChange={e => setForm(f => ({ ...f, client_email: e.target.value }))} /></div>
+                  <div><label className="text-sm font-medium mb-1.5 block">Client GST Number</label><Input value={form.client_gst} onChange={e => setForm(f => ({ ...f, client_gst: e.target.value }))} placeholder="e.g. 29GGGGG1314R9Z6" /></div>
+                </div>
                 <div><label className="text-sm font-medium mb-1.5 block">Service</label><Input value={form.service} onChange={e => setForm(f => ({ ...f, service: e.target.value }))} /></div>
                 <div className="grid grid-cols-2 gap-4">
                   <div><label className="text-sm font-medium mb-1.5 block">Amount (₹) *</label><Input type="number" value={form.amount} onChange={e => setForm(f => ({ ...f, amount: e.target.value }))} /></div>
