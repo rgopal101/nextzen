@@ -12,7 +12,7 @@ const AdminInvoices = () => {
   const { data: invoices, isLoading, insert, update, remove } = useAdminTable<Invoice>("invoices", "created_at", false);
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState("");
-  const [form, setForm] = useState({ invoice_number: "", client_name: "", client_email: "", service: "", amount: "", tax: "", due_date: "", status: "pending" });
+  const [form, setForm] = useState({ invoice_number: "", client_name: "", client_email: "", client_phone: "", client_gst: "", company_gst: "", service: "", amount: "", tax: "", due_date: "", status: "pending" });
 
   const handleSave = async () => {
     if (!form.client_name || !form.amount) return;
