@@ -107,6 +107,7 @@ const AdminSettings = () => {
     if (allSettings.seo) setSeo(allSettings.seo);
     if (allSettings.scripts) setScripts(allSettings.scripts);
     if (allSettings.branding) setBranding(allSettings.branding);
+    if (allSettings.company_info) setCompany(allSettings.company_info);
   }, [allSettings]);
 
   const saveSetting = useMutation({
