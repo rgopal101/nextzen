@@ -6,7 +6,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 import AdminLayout from "@/components/AdminLayout";
 import { useAdminTable } from "@/hooks/use-admin-table";
 
-interface Invoice { id: string; invoice_number: string; client_name: string; client_email: string | null; service: string | null; amount: number; tax: number; total: number; due_date: string | null; status: string; created_at: string; updated_at: string; }
+interface Invoice { id: string; invoice_number: string; client_name: string; client_email: string | null; client_phone: string | null; client_gst: string | null; company_gst: string | null; service: string | null; amount: number; tax: number; total: number; due_date: string | null; status: string; created_at: string; updated_at: string; }
 
 const AdminInvoices = () => {
   const { data: invoices, isLoading, insert, update, remove } = useAdminTable<Invoice>("invoices", "created_at", false);
