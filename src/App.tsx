@@ -40,6 +40,7 @@ import AdminActivityLogs from "./pages/admin/ActivityLogs";
 import AdminBackup from "./pages/admin/Backup";
 import AdminSettings from "./pages/admin/Settings";
 import AdminInvoices from "./pages/admin/Invoices";
+import AdminClients from "./pages/admin/Clients";
 import AdminLiveChat from "./pages/admin/LiveChat";
 import AdminChatbot from "./pages/admin/Chatbot";
 import AdminEmailTemplates from "./pages/admin/EmailTemplates";
