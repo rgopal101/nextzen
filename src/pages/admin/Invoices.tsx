@@ -23,12 +23,15 @@ const AdminInvoices = () => {
       invoice_number: invNum,
       client_name: form.client_name,
       client_email: form.client_email || null,
+      client_phone: form.client_phone || null,
+      client_gst: form.client_gst || null,
+      company_gst: form.company_gst || null,
       service: form.service || null,
       amount, tax, total: amount + tax,
       due_date: form.due_date || null,
       status: form.status,
     } as any);
-    setForm({ invoice_number: "", client_name: "", client_email: "", service: "", amount: "", tax: "", due_date: "", status: "pending" });
+    setForm({ invoice_number: "", client_name: "", client_email: "", client_phone: "", client_gst: "", company_gst: "", service: "", amount: "", tax: "", due_date: "", status: "pending" });
     setOpen(false);
   };
 
