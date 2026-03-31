@@ -64,8 +64,15 @@ const AdminInvoices = () => {
                   <div><label className="text-sm font-medium mb-1.5 block">Invoice Number</label><Input value={form.invoice_number} onChange={e => setForm(f => ({ ...f, invoice_number: e.target.value }))} placeholder="INV-005 (auto)" /></div>
                   <div><label className="text-sm font-medium mb-1.5 block">Due Date</label><Input type="date" value={form.due_date} onChange={e => setForm(f => ({ ...f, due_date: e.target.value }))} /></div>
                 </div>
-                <div><label className="text-sm font-medium mb-1.5 block">Client Name *</label><Input value={form.client_name} onChange={e => setForm(f => ({ ...f, client_name: e.target.value }))} /></div>
-                <div><label className="text-sm font-medium mb-1.5 block">Client Email</label><Input value={form.client_email} onChange={e => setForm(f => ({ ...f, client_email: e.target.value }))} /></div>
+                <div><label className="text-sm font-medium mb-1.5 block">Our GST Number</label><Input value={form.company_gst} onChange={e => setForm(f => ({ ...f, company_gst: e.target.value }))} placeholder="e.g. 27AABCU9603R1ZM" /></div>
+                <div className="grid grid-cols-2 gap-4">
+                  <div><label className="text-sm font-medium mb-1.5 block">Client Name *</label><Input value={form.client_name} onChange={e => setForm(f => ({ ...f, client_name: e.target.value }))} /></div>
+                  <div><label className="text-sm font-medium mb-1.5 block">Client Phone</label><Input value={form.client_phone} onChange={e => setForm(f => ({ ...f, client_phone: e.target.value }))} placeholder="+91 9876543210" /></div>
+                </div>
+                <div className="grid grid-cols-2 gap-4">
+                  <div><label className="text-sm font-medium mb-1.5 block">Client Email</label><Input value={form.client_email} onChange={e => setForm(f => ({ ...f, client_email: e.target.value }))} /></div>
+                  <div><label className="text-sm font-medium mb-1.5 block">Client GST Number</label><Input value={form.client_gst} onChange={e => setForm(f => ({ ...f, client_gst: e.target.value }))} placeholder="e.g. 29GGGGG1314R9Z6" /></div>
+                </div>
                 <div><label className="text-sm font-medium mb-1.5 block">Service</label><Input value={form.service} onChange={e => setForm(f => ({ ...f, service: e.target.value }))} /></div>
                 <div className="grid grid-cols-2 gap-4">
                   <div><label className="text-sm font-medium mb-1.5 block">Amount (₹) *</label><Input type="number" value={form.amount} onChange={e => setForm(f => ({ ...f, amount: e.target.value }))} /></div>
