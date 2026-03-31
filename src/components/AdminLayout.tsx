@@ -4,7 +4,7 @@ import {
   LayoutDashboard, FileText, Newspaper, Briefcase, FolderOpen, MessageSquare,
   Users, Menu as MenuIcon, Settings, Shield, Activity, Database, LogOut, Bell,
   Receipt, MessagesSquare, Bot, Mail, ChevronDown, ChevronRight, Plus, List,
-  Image as ImageIcon
+  Image as ImageIcon, UserRound
 } from "lucide-react";
 import {
   Sidebar, SidebarContent, SidebarGroup, SidebarGroupContent, SidebarGroupLabel,
