@@ -140,6 +140,7 @@ const AdminSettings = () => {
         <Tabs defaultValue="branding" className="w-full">
           <TabsList className="bg-muted border border-border">
             <TabsTrigger value="branding">Branding</TabsTrigger>
+            <TabsTrigger value="company">Company Info</TabsTrigger>
             <TabsTrigger value="website">Website</TabsTrigger>
             <TabsTrigger value="seo">SEO</TabsTrigger>
             <TabsTrigger value="scripts">Scripts</TabsTrigger>
