@@ -40,6 +40,7 @@ import AdminActivityLogs from "./pages/admin/ActivityLogs";
 import AdminBackup from "./pages/admin/Backup";
 import AdminSettings from "./pages/admin/Settings";
 import AdminInvoices from "./pages/admin/Invoices";
+import AdminClients from "./pages/admin/Clients";
 import AdminLiveChat from "./pages/admin/LiveChat";
 import AdminChatbot from "./pages/admin/Chatbot";
 import AdminEmailTemplates from "./pages/admin/EmailTemplates";
@@ -113,6 +114,7 @@ const App = () => (
               <Route path="/admin/backup" element={<AdminRoute><AdminBackup /></AdminRoute>} />
               <Route path="/admin/settings" element={<AdminRoute><AdminSettings /></AdminRoute>} />
               <Route path="/admin/invoices" element={<AdminRoute><AdminInvoices /></AdminRoute>} />
+              <Route path="/admin/clients" element={<AdminRoute><AdminClients /></AdminRoute>} />
               <Route path="/admin/live-chat" element={<AdminRoute><AdminLiveChat /></AdminRoute>} />
               <Route path="/admin/chatbot" element={<AdminRoute><AdminChatbot /></AdminRoute>} />
               <Route path="/admin/email-templates" element={<AdminRoute><AdminEmailTemplates /></AdminRoute>} />

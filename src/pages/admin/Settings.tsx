@@ -100,12 +100,14 @@ const AdminSettings = () => {
   const [seo, setSeo] = useState<any>({});
   const [scripts, setScripts] = useState<any>({});
   const [branding, setBranding] = useState<any>({});
+  const [company, setCompany] = useState<any>({});
 
   useEffect(() => {
     if (allSettings.website) setWebsite(allSettings.website);
     if (allSettings.seo) setSeo(allSettings.seo);
     if (allSettings.scripts) setScripts(allSettings.scripts);
     if (allSettings.branding) setBranding(allSettings.branding);
+    if (allSettings.company_info) setCompany(allSettings.company_info);
   }, [allSettings]);
 
   const saveSetting = useMutation({
@@ -125,6 +127,7 @@ const AdminSettings = () => {
   const sSet = (k: string, v: string) => setSeo((p: any) => ({ ...p, [k]: v }));
   const scSet = (k: string, v: string) => setScripts((p: any) => ({ ...p, [k]: v }));
   const bSet = (k: string, v: string) => setBranding((p: any) => ({ ...p, [k]: v }));
+  const cSet = (k: string, v: string) => setCompany((p: any) => ({ ...p, [k]: v }));
 
   return (
     <AdminLayout>
@@ -137,6 +140,7 @@ const AdminSettings = () => {
         <Tabs defaultValue="branding" className="w-full">
           <TabsList className="bg-muted border border-border">
             <TabsTrigger value="branding">Branding</TabsTrigger>
+            <TabsTrigger value="company">Company Info</TabsTrigger>
             <TabsTrigger value="website">Website</TabsTrigger>
             <TabsTrigger value="seo">SEO</TabsTrigger>
             <TabsTrigger value="scripts">Scripts</TabsTrigger>
@@ -180,6 +184,33 @@ const AdminSettings = () => {
               <Button variant="accent" onClick={() => saveSetting.mutate({ key: "branding", value: branding })}>
                 <Save size={16} /> Save Branding
               </Button>
+            </div>
+          </TabsContent>
+
+          {/* Company Info Tab */}
+          <TabsContent value="company" className="mt-6">
+            <div className="bg-card rounded-xl p-6 border border-border space-y-5">
+              <h3 className="font-display font-semibold">Company Information</h3>
+              <p className="text-sm text-muted-foreground -mt-4">This info will be used in invoices and documents.</p>
+              <div className="grid sm:grid-cols-2 gap-4">
+                <div><label className="text-sm font-medium mb-1.5 block">Company Name</label><Input value={company.company_name || ""} onChange={e => cSet("company_name", e.target.value)} /></div>
+                <div><label className="text-sm font-medium mb-1.5 block">GST Number</label><Input value={company.gst_number || ""} onChange={e => cSet("gst_number", e.target.value)} placeholder="e.g. 27AABCU9603R1ZM" /></div>
+              </div>
+              <div className="grid sm:grid-cols-2 gap-4">
+                <div><label className="text-sm font-medium mb-1.5 block">Mobile Number</label><Input value={company.mobile || ""} onChange={e => cSet("mobile", e.target.value)} placeholder="+91 9876543210" /></div>
+                <div><label className="text-sm font-medium mb-1.5 block">Email Address</label><Input value={company.email || ""} onChange={e => cSet("email", e.target.value)} /></div>
+              </div>
+              <div><label className="text-sm font-medium mb-1.5 block">Company Address</label><Textarea value={company.address || ""} onChange={e => cSet("address", e.target.value)} rows={3} /></div>
+              <div><label className="text-sm font-medium mb-1.5 block">Website URL</label><Input value={company.website || ""} onChange={e => cSet("website", e.target.value)} placeholder="https://yourcompany.com" /></div>
+              <LogoUploadField
+                label="Company Logo (for Invoices)"
+                value={company.logo || ""}
+                onChange={(v) => cSet("logo", v)}
+                hint="Used in invoice headers and documents"
+              />
+            </div>
+            <div className="mt-6">
+              <Button variant="accent" onClick={() => saveSetting.mutate({ key: "company_info", value: company })}><Save size={16} /> Save Company Info</Button>
             </div>
           </TabsContent>
 

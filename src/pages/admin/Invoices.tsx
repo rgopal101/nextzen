@@ -1,51 +1,168 @@
-import { useState } from "react";
-import { Plus, Search, Edit, Trash2, Download, Send, CheckCircle } from "lucide-react";
+import { useState, useEffect, useMemo } from "react";
+import { Plus, Search, Trash2, CheckCircle, Eye, Download, Printer } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import AdminLayout from "@/components/AdminLayout";
 import { useAdminTable } from "@/hooks/use-admin-table";
+import { supabase } from "@/integrations/supabase/client";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useToast } from "@/hooks/use-toast";
+import InvoicePDF from "@/components/InvoicePDF";
 
-interface Invoice { id: string; invoice_number: string; client_name: string; client_email: string | null; client_phone: string | null; client_gst: string | null; company_gst: string | null; service: string | null; amount: number; tax: number; total: number; due_date: string | null; status: string; created_at: string; updated_at: string; }
+interface Client {
+  id: string; name: string; company_name: string | null; gst_number: string | null;
+  email: string | null; mobile: string | null; address: string | null;
+  city: string | null; state: string | null; country: string | null; pincode: string | null;
+}
+
+interface Invoice {
+  id: string; invoice_number: string; client_id: string | null; client_name: string;
+  client_email: string | null; client_phone: string | null; client_gst: string | null;
+  company_gst: string | null; service: string | null; amount: number; tax: number;
+  total: number; subtotal: number; gst_percent: number; due_date: string | null;
+  invoice_date: string | null; notes: string | null; status: string;
+  created_at: string; updated_at: string;
+}
+
+interface InvoiceItem {
+  id?: string; service_name: string; description: string; qty: number; rate: number; amount: number;
+}
+
+const emptyItem: InvoiceItem = { service_name: "", description: "", qty: 1, rate: 0, amount: 0 };
 
 const AdminInvoices = () => {
-  const { data: invoices, isLoading, insert, update, remove } = useAdminTable<Invoice>("invoices", "created_at", false);
+  const { data: invoices, isLoading, remove } = useAdminTable<Invoice>("invoices", "created_at", false);
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
   const [open, setOpen] = useState(false);
+  const [viewOpen, setViewOpen] = useState(false);
+  const [viewInvoice, setViewInvoice] = useState<Invoice | null>(null);
+  const [viewItems, setViewItems] = useState<InvoiceItem[]>([]);
   const [search, setSearch] = useState("");
-  const [form, setForm] = useState({ invoice_number: "", client_name: "", client_email: "", client_phone: "", client_gst: "", company_gst: "", service: "", amount: "", tax: "", due_date: "", status: "pending" });
+  const [selectedClientId, setSelectedClientId] = useState("");
+  const [items, setItems] = useState<InvoiceItem[]>([{ ...emptyItem }]);
+  const [form, setForm] = useState({
+    invoice_number: "", invoice_date: new Date().toISOString().split("T")[0],
+    due_date: "", notes: "", gst_percent: "18", status: "pending",
+  });
+
+  const { data: clients = [] } = useQuery({
+    queryKey: ["clients"],
+    queryFn: async () => {
+      const { data, error } = await (supabase as any).from("clients").select("*").order("name");
+      if (error) throw error;
+      return data as Client[];
+    },
+  });
+
+  const { data: companyInfo = {} } = useQuery({
+    queryKey: ["site-settings-company"],
+    queryFn: async () => {
+      const { data } = await supabase.from("site_settings").select("*").eq("key", "company_info").maybeSingle();
+      return (data?.value as any) || {};
+    },
+  });
+
+  const selectedClient = clients.find(c => c.id === selectedClientId);
+
+  const subtotal = useMemo(() => items.reduce((s, i) => s + i.amount, 0), [items]);
+  const gstPercent = parseFloat(form.gst_percent) || 0;
+  const taxAmount = subtotal * gstPercent / 100;
+  const total = subtotal + taxAmount;
+
+  const updateItem = (idx: number, field: keyof InvoiceItem, value: any) => {
+    setItems(prev => {
+      const updated = [...prev];
+      updated[idx] = { ...updated[idx], [field]: value };
+      if (field === "qty" || field === "rate") {
+        updated[idx].amount = updated[idx].qty * updated[idx].rate;
+      }
+      return updated;
+    });
+  };
+
+  const addItem = () => setItems(prev => [...prev, { ...emptyItem }]);
+  const removeItem = (idx: number) => setItems(prev => prev.length > 1 ? prev.filter((_, i) => i !== idx) : prev);
 
   const handleSave = async () => {
-    if (!form.client_name || !form.amount) return;
-    const amount = parseFloat(form.amount);
-    const tax = parseFloat(form.tax) || 0;
-    const invNum = form.invoice_number || `INV-${String(invoices.length + 1).padStart(3, "0")}`;
-    await insert({
-      invoice_number: invNum,
-      client_name: form.client_name,
-      client_email: form.client_email || null,
-      client_phone: form.client_phone || null,
-      client_gst: form.client_gst || null,
-      company_gst: form.company_gst || null,
-      service: form.service || null,
-      amount, tax, total: amount + tax,
-      due_date: form.due_date || null,
-      status: form.status,
-    } as any);
-    setForm({ invoice_number: "", client_name: "", client_email: "", client_phone: "", client_gst: "", company_gst: "", service: "", amount: "", tax: "", due_date: "", status: "pending" });
-    setOpen(false);
+    if (!selectedClientId || items.every(i => !i.service_name)) {
+      toast({ title: "Please select a client and add at least one service", variant: "destructive" });
+      return;
+    }
+    const client = selectedClient!;
+    const invCount = invoices.length + 1;
+    const invNum = form.invoice_number || `INV-${String(invCount).padStart(4, "0")}`;
+
+    try {
+      const { data: inv, error } = await (supabase as any).from("invoices").insert({
+        invoice_number: invNum,
+        client_id: client.id,
+        client_name: client.name,
+        client_email: client.email,
+        client_phone: client.mobile,
+        client_gst: client.gst_number,
+        company_gst: (companyInfo as any).gst_number || null,
+        service: items.map(i => i.service_name).filter(Boolean).join(", "),
+        subtotal, tax: taxAmount, total, amount: subtotal,
+        gst_percent: gstPercent,
+        invoice_date: form.invoice_date || null,
+        due_date: form.due_date || null,
+        notes: form.notes || null,
+        status: form.status,
+      }).select().single();
+      if (error) throw error;
+
+      // Insert items
+      const itemRows = items.filter(i => i.service_name).map(i => ({
+        invoice_id: inv.id,
+        service_name: i.service_name,
+        description: i.description || null,
+        qty: i.qty,
+        rate: i.rate,
+        amount: i.amount,
+      }));
+      if (itemRows.length > 0) {
+        const { error: itemErr } = await (supabase as any).from("invoice_items").insert(itemRows);
+        if (itemErr) throw itemErr;
+      }
+
+      queryClient.invalidateQueries({ queryKey: ["invoices"] });
+      toast({ title: "Invoice created successfully" });
+      setForm({ invoice_number: "", invoice_date: new Date().toISOString().split("T")[0], due_date: "", notes: "", gst_percent: "18", status: "pending" });
+      setItems([{ ...emptyItem }]);
+      setSelectedClientId("");
+      setOpen(false);
+    } catch (err: any) {
+      toast({ title: "Error", description: err.message, variant: "destructive" });
+    }
   };
 
   const markPaid = async (inv: Invoice) => {
-    await update({ id: inv.id, status: "paid" } as any);
+    await (supabase as any).from("invoices").update({ status: "paid" }).eq("id", inv.id);
+    queryClient.invalidateQueries({ queryKey: ["invoices"] });
+    toast({ title: "Invoice marked as paid" });
+  };
+
+  const handleView = async (inv: Invoice) => {
+    setViewInvoice(inv);
+    const { data } = await (supabase as any).from("invoice_items").select("*").eq("invoice_id", inv.id);
+    setViewItems(data || []);
+    setViewOpen(true);
   };
 
   const statusColor = (s: string) => {
     if (s === "paid") return "bg-green-100 text-green-700";
-    if (s === "overdue") return "bg-red-100 text-red-700";
+    if (s === "overdue" || s === "cancelled") return "bg-red-100 text-red-700";
     return "bg-yellow-100 text-yellow-700";
   };
 
-  const filtered = invoices.filter(inv => inv.client_name.toLowerCase().includes(search.toLowerCase()) || inv.invoice_number.toLowerCase().includes(search.toLowerCase()));
+  const filtered = invoices.filter(inv =>
+    inv.client_name.toLowerCase().includes(search.toLowerCase()) ||
+    inv.invoice_number.toLowerCase().includes(search.toLowerCase())
+  );
 
   return (
     <AdminLayout>
@@ -57,43 +174,106 @@ const AdminInvoices = () => {
           </div>
           <Dialog open={open} onOpenChange={setOpen}>
             <DialogTrigger asChild><Button variant="accent"><Plus size={16} /> Create Invoice</Button></DialogTrigger>
-            <DialogContent className="max-w-lg">
+            <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
               <DialogHeader><DialogTitle>Create Invoice</DialogTitle></DialogHeader>
-              <div className="space-y-4 mt-2">
-                <div className="grid grid-cols-2 gap-4">
-                  <div><label className="text-sm font-medium mb-1.5 block">Invoice Number</label><Input value={form.invoice_number} onChange={e => setForm(f => ({ ...f, invoice_number: e.target.value }))} placeholder="INV-005 (auto)" /></div>
+              <div className="space-y-5 mt-2">
+                {/* Invoice info */}
+                <div className="grid grid-cols-3 gap-4">
+                  <div><label className="text-sm font-medium mb-1.5 block">Invoice #</label><Input value={form.invoice_number} onChange={e => setForm(f => ({ ...f, invoice_number: e.target.value }))} placeholder="Auto" /></div>
+                  <div><label className="text-sm font-medium mb-1.5 block">Invoice Date</label><Input type="date" value={form.invoice_date} onChange={e => setForm(f => ({ ...f, invoice_date: e.target.value }))} /></div>
                   <div><label className="text-sm font-medium mb-1.5 block">Due Date</label><Input type="date" value={form.due_date} onChange={e => setForm(f => ({ ...f, due_date: e.target.value }))} /></div>
                 </div>
-                <div><label className="text-sm font-medium mb-1.5 block">Our GST Number</label><Input value={form.company_gst} onChange={e => setForm(f => ({ ...f, company_gst: e.target.value }))} placeholder="e.g. 27AABCU9603R1ZM" /></div>
-                <div className="grid grid-cols-2 gap-4">
-                  <div><label className="text-sm font-medium mb-1.5 block">Client Name *</label><Input value={form.client_name} onChange={e => setForm(f => ({ ...f, client_name: e.target.value }))} /></div>
-                  <div><label className="text-sm font-medium mb-1.5 block">Client Phone</label><Input value={form.client_phone} onChange={e => setForm(f => ({ ...f, client_phone: e.target.value }))} placeholder="+91 9876543210" /></div>
+
+                {/* Client selection */}
+                <div>
+                  <label className="text-sm font-medium mb-1.5 block">Select Client *</label>
+                  <Select value={selectedClientId} onValueChange={setSelectedClientId}>
+                    <SelectTrigger><SelectValue placeholder="Choose a client" /></SelectTrigger>
+                    <SelectContent>
+                      {clients.map(c => (
+                        <SelectItem key={c.id} value={c.id}>{c.name} {c.company_name ? `(${c.company_name})` : ""}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  {selectedClient && (
+                    <div className="mt-2 text-xs text-muted-foreground bg-muted/30 rounded-lg p-3 space-y-0.5">
+                      {selectedClient.email && <div>Email: {selectedClient.email}</div>}
+                      {selectedClient.mobile && <div>Mobile: {selectedClient.mobile}</div>}
+                      {selectedClient.gst_number && <div>GST: {selectedClient.gst_number}</div>}
+                      {selectedClient.address && <div>Address: {[selectedClient.address, selectedClient.city, selectedClient.state, selectedClient.pincode].filter(Boolean).join(", ")}</div>}
+                    </div>
+                  )}
                 </div>
-                <div className="grid grid-cols-2 gap-4">
-                  <div><label className="text-sm font-medium mb-1.5 block">Client Email</label><Input value={form.client_email} onChange={e => setForm(f => ({ ...f, client_email: e.target.value }))} /></div>
-                  <div><label className="text-sm font-medium mb-1.5 block">Client GST Number</label><Input value={form.client_gst} onChange={e => setForm(f => ({ ...f, client_gst: e.target.value }))} placeholder="e.g. 29GGGGG1314R9Z6" /></div>
+
+                {/* Service items */}
+                <div>
+                  <label className="text-sm font-medium mb-2 block">Services</label>
+                  <div className="space-y-2">
+                    <div className="grid grid-cols-[1fr_1fr_60px_80px_80px_32px] gap-2 text-xs font-medium text-muted-foreground">
+                      <span>Service</span><span>Description</span><span>Qty</span><span>Rate</span><span>Amount</span><span />
+                    </div>
+                    {items.map((item, idx) => (
+                      <div key={idx} className="grid grid-cols-[1fr_1fr_60px_80px_80px_32px] gap-2">
+                        <Input value={item.service_name} onChange={e => updateItem(idx, "service_name", e.target.value)} placeholder="Service name" className="text-sm" />
+                        <Input value={item.description} onChange={e => updateItem(idx, "description", e.target.value)} placeholder="Description" className="text-sm" />
+                        <Input type="number" value={item.qty} onChange={e => updateItem(idx, "qty", parseInt(e.target.value) || 0)} className="text-sm" />
+                        <Input type="number" value={item.rate} onChange={e => updateItem(idx, "rate", parseFloat(e.target.value) || 0)} className="text-sm" />
+                        <Input value={`₹${item.amount.toLocaleString()}`} readOnly className="text-sm bg-muted/30" />
+                        <button onClick={() => removeItem(idx)} className="p-1 rounded hover:bg-destructive/10 transition-colors self-center"><Trash2 size={14} className="text-destructive" /></button>
+                      </div>
+                    ))}
+                    <Button variant="outline" size="sm" onClick={addItem}><Plus size={14} /> Add Service</Button>
+                  </div>
                 </div>
-                <div><label className="text-sm font-medium mb-1.5 block">Service</label><Input value={form.service} onChange={e => setForm(f => ({ ...f, service: e.target.value }))} /></div>
-                <div className="grid grid-cols-2 gap-4">
-                  <div><label className="text-sm font-medium mb-1.5 block">Amount (₹) *</label><Input type="number" value={form.amount} onChange={e => setForm(f => ({ ...f, amount: e.target.value }))} /></div>
-                  <div><label className="text-sm font-medium mb-1.5 block">Tax (₹)</label><Input type="number" value={form.tax} onChange={e => setForm(f => ({ ...f, tax: e.target.value }))} /></div>
+
+                {/* Totals */}
+                <div className="border-t border-border pt-4 space-y-2">
+                  <div className="flex justify-between text-sm"><span className="text-muted-foreground">Subtotal</span><span>₹{subtotal.toLocaleString()}</span></div>
+                  <div className="flex justify-between text-sm items-center gap-2">
+                    <span className="text-muted-foreground">GST</span>
+                    <div className="flex items-center gap-2">
+                      <Input type="number" value={form.gst_percent} onChange={e => setForm(f => ({ ...f, gst_percent: e.target.value }))} className="w-20 text-sm" />
+                      <span className="text-xs text-muted-foreground">%</span>
+                      <span className="w-24 text-right">₹{taxAmount.toLocaleString()}</span>
+                    </div>
+                  </div>
+                  <div className="flex justify-between text-sm font-bold border-t border-border pt-2"><span>Total</span><span>₹{total.toLocaleString()}</span></div>
                 </div>
+
+                <div><label className="text-sm font-medium mb-1.5 block">Notes</label><Textarea value={form.notes} onChange={e => setForm(f => ({ ...f, notes: e.target.value }))} rows={2} placeholder="Additional notes..." /></div>
+
                 <Button variant="accent" onClick={handleSave} className="w-full">Create Invoice</Button>
               </div>
             </DialogContent>
           </Dialog>
         </div>
 
+        {/* View Invoice Dialog */}
+        <Dialog open={viewOpen} onOpenChange={setViewOpen}>
+          <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto">
+            <DialogHeader><DialogTitle>Invoice Details</DialogTitle></DialogHeader>
+            {viewInvoice && (
+              <InvoicePDF invoice={viewInvoice} items={viewItems} companyInfo={companyInfo} />
+            )}
+          </DialogContent>
+        </Dialog>
+
+        {/* Invoice list */}
         <div className="bg-card rounded-xl border border-border">
-          <div className="p-4 border-b border-border"><div className="relative max-w-xs"><Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" /><Input value={search} onChange={e => setSearch(e.target.value)} placeholder="Search invoices..." className="pl-9" /></div></div>
+          <div className="p-4 border-b border-border">
+            <div className="relative max-w-xs">
+              <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
+              <Input value={search} onChange={e => setSearch(e.target.value)} placeholder="Search invoices..." className="pl-9" />
+            </div>
+          </div>
           <div className="overflow-x-auto">
             <table className="w-full">
               <thead><tr className="border-b border-border">
                 <th className="text-left text-xs font-medium text-muted-foreground p-4">Invoice #</th>
                 <th className="text-left text-xs font-medium text-muted-foreground p-4">Client</th>
-                <th className="text-left text-xs font-medium text-muted-foreground p-4">Service</th>
+                <th className="text-left text-xs font-medium text-muted-foreground p-4">Date</th>
                 <th className="text-left text-xs font-medium text-muted-foreground p-4">Total</th>
-                <th className="text-left text-xs font-medium text-muted-foreground p-4">Due Date</th>
+                <th className="text-left text-xs font-medium text-muted-foreground p-4">Due</th>
                 <th className="text-left text-xs font-medium text-muted-foreground p-4">Status</th>
                 <th className="text-left text-xs font-medium text-muted-foreground p-4">Actions</th>
               </tr></thead>
@@ -104,11 +284,12 @@ const AdminInvoices = () => {
                   <tr key={inv.id} className="border-b border-border last:border-0 hover:bg-muted/30 transition-colors">
                     <td className="p-4 text-sm font-medium font-mono">{inv.invoice_number}</td>
                     <td className="p-4 text-sm">{inv.client_name}</td>
-                    <td className="p-4 text-sm text-muted-foreground">{inv.service || "—"}</td>
+                    <td className="p-4 text-sm text-muted-foreground">{inv.invoice_date ? new Date(inv.invoice_date).toLocaleDateString() : "—"}</td>
                     <td className="p-4 text-sm font-medium">₹{Number(inv.total).toLocaleString()}</td>
                     <td className="p-4 text-sm text-muted-foreground">{inv.due_date ? new Date(inv.due_date).toLocaleDateString() : "—"}</td>
                     <td className="p-4"><span className={`text-xs px-2 py-1 rounded-full font-medium capitalize ${statusColor(inv.status)}`}>{inv.status}</span></td>
                     <td className="p-4"><div className="flex gap-1">
+                      <button onClick={() => handleView(inv)} className="p-1.5 rounded hover:bg-muted transition-colors" title="View"><Eye size={14} className="text-muted-foreground" /></button>
                       {inv.status !== "paid" && <button onClick={() => markPaid(inv)} className="p-1.5 rounded hover:bg-green-50 transition-colors" title="Mark Paid"><CheckCircle size={14} className="text-green-600" /></button>}
                       <button onClick={() => remove(inv.id)} className="p-1.5 rounded hover:bg-destructive/10 transition-colors"><Trash2 size={14} className="text-destructive" /></button>
                     </div></td>
