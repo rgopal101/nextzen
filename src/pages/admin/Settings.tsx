@@ -127,6 +127,7 @@ const AdminSettings = () => {
   const sSet = (k: string, v: string) => setSeo((p: any) => ({ ...p, [k]: v }));
   const scSet = (k: string, v: string) => setScripts((p: any) => ({ ...p, [k]: v }));
   const bSet = (k: string, v: string) => setBranding((p: any) => ({ ...p, [k]: v }));
+  const cSet = (k: string, v: string) => setCompany((p: any) => ({ ...p, [k]: v }));
 
   return (
     <AdminLayout>
