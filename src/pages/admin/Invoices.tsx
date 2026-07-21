@@ -214,10 +214,11 @@ const AdminInvoices = () => {
             <h1 className="font-display text-2xl font-bold">Invoices</h1>
             <p className="text-sm text-muted-foreground mt-1">Manage client invoices and payments</p>
           </div>
-          <Dialog open={open} onOpenChange={setOpen}>
-            <DialogTrigger asChild><Button variant="accent"><Plus size={16} /> Create Invoice</Button></DialogTrigger>
+          <Dialog open={open} onOpenChange={(o) => { setOpen(o); if (!o) resetForm(); }}>
+            <DialogTrigger asChild><Button variant="accent" onClick={() => resetForm()}><Plus size={16} /> Create Invoice</Button></DialogTrigger>
             <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
-              <DialogHeader><DialogTitle>Create Invoice</DialogTitle></DialogHeader>
+              <DialogHeader><DialogTitle>{editingId ? "Edit Invoice" : "Create Invoice"}</DialogTitle></DialogHeader>
+
               <div className="space-y-5 mt-2">
                 {/* Invoice info */}
                 <div className="grid grid-cols-3 gap-4">
