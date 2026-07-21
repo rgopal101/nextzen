@@ -1,5 +1,6 @@
 import { useState, useEffect, useMemo } from "react";
-import { Plus, Search, Trash2, CheckCircle, Eye, Download, Printer } from "lucide-react";
+import { Plus, Search, Trash2, CheckCircle, Eye, Download, Printer, Pencil } from "lucide-react";
+
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -38,6 +39,7 @@ const AdminInvoices = () => {
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const [open, setOpen] = useState(false);
+  const [editingId, setEditingId] = useState<string | null>(null);
   const [viewOpen, setViewOpen] = useState(false);
   const [viewInvoice, setViewInvoice] = useState<Invoice | null>(null);
   const [viewItems, setViewItems] = useState<InvoiceItem[]>([]);
@@ -48,6 +50,7 @@ const AdminInvoices = () => {
     invoice_number: "", invoice_date: new Date().toISOString().split("T")[0],
     due_date: "", notes: "", gst_percent: "18", status: "pending",
   });
+
 
   const { data: clients = [] } = useQuery({
     queryKey: ["clients"],
@@ -87,6 +90,13 @@ const AdminInvoices = () => {
   const addItem = () => setItems(prev => [...prev, { ...emptyItem }]);
   const removeItem = (idx: number) => setItems(prev => prev.length > 1 ? prev.filter((_, i) => i !== idx) : prev);
 
+  const resetForm = () => {
+    setEditingId(null);
+    setForm({ invoice_number: "", invoice_date: new Date().toISOString().split("T")[0], due_date: "", notes: "", gst_percent: "18", status: "pending" });
+    setItems([{ ...emptyItem }]);
+    setSelectedClientId("");
+  };
+
   const handleSave = async () => {
     if (!selectedClientId || items.every(i => !i.service_name)) {
       toast({ title: "Please select a client and add at least one service", variant: "destructive" });
@@ -97,7 +107,7 @@ const AdminInvoices = () => {
     const invNum = form.invoice_number || `INV-${String(invCount).padStart(4, "0")}`;
 
     try {
-      const { data: inv, error } = await (supabase as any).from("invoices").insert({
+      const payload = {
         invoice_number: invNum,
         client_id: client.id,
         client_name: client.name,
@@ -112,12 +122,23 @@ const AdminInvoices = () => {
         due_date: form.due_date || null,
         notes: form.notes || null,
         status: form.status,
-      }).select().single();
-      if (error) throw error;
+      };
 
-      // Insert items
+      let invId: string;
+      if (editingId) {
+        const { error } = await (supabase as any).from("invoices").update(payload).eq("id", editingId);
+        if (error) throw error;
+        invId = editingId;
+        // Replace items
+        await (supabase as any).from("invoice_items").delete().eq("invoice_id", invId);
+      } else {
+        const { data: inv, error } = await (supabase as any).from("invoices").insert(payload).select().single();
+        if (error) throw error;
+        invId = inv.id;
+      }
+
       const itemRows = items.filter(i => i.service_name).map(i => ({
-        invoice_id: inv.id,
+        invoice_id: invId,
         service_name: i.service_name,
         description: i.description || null,
         qty: i.qty,
@@ -130,10 +151,8 @@ const AdminInvoices = () => {
       }
 
       queryClient.invalidateQueries({ queryKey: ["invoices"] });
-      toast({ title: "Invoice created successfully" });
-      setForm({ invoice_number: "", invoice_date: new Date().toISOString().split("T")[0], due_date: "", notes: "", gst_percent: "18", status: "pending" });
-      setItems([{ ...emptyItem }]);
-      setSelectedClientId("");
+      toast({ title: editingId ? "Invoice updated successfully" : "Invoice created successfully" });
+      resetForm();
       setOpen(false);
     } catch (err: any) {
       toast({ title: "Error", description: err.message, variant: "destructive" });
@@ -146,12 +165,35 @@ const AdminInvoices = () => {
     toast({ title: "Invoice marked as paid" });
   };
 
+  const handleEdit = async (inv: Invoice) => {
+    if (inv.status === "paid") {
+      toast({ title: "Paid invoices cannot be edited", variant: "destructive" });
+      return;
+    }
+    setEditingId(inv.id);
+    setSelectedClientId(inv.client_id || "");
+    setForm({
+      invoice_number: inv.invoice_number,
+      invoice_date: inv.invoice_date || "",
+      due_date: inv.due_date || "",
+      notes: inv.notes || "",
+      gst_percent: String(inv.gst_percent ?? 18),
+      status: inv.status,
+    });
+    const { data } = await (supabase as any).from("invoice_items").select("*").eq("invoice_id", inv.id);
+    setItems((data && data.length > 0) ? data.map((d: any) => ({
+      id: d.id, service_name: d.service_name, description: d.description || "", qty: d.qty, rate: Number(d.rate), amount: Number(d.amount),
+    })) : [{ ...emptyItem }]);
+    setOpen(true);
+  };
+
   const handleView = async (inv: Invoice) => {
     setViewInvoice(inv);
     const { data } = await (supabase as any).from("invoice_items").select("*").eq("invoice_id", inv.id);
     setViewItems(data || []);
     setViewOpen(true);
   };
+
 
   const statusColor = (s: string) => {
     if (s === "paid") return "bg-green-100 text-green-700";
@@ -172,10 +214,11 @@ const AdminInvoices = () => {
             <h1 className="font-display text-2xl font-bold">Invoices</h1>
             <p className="text-sm text-muted-foreground mt-1">Manage client invoices and payments</p>
           </div>
-          <Dialog open={open} onOpenChange={setOpen}>
-            <DialogTrigger asChild><Button variant="accent"><Plus size={16} /> Create Invoice</Button></DialogTrigger>
+          <Dialog open={open} onOpenChange={(o) => { setOpen(o); if (!o) resetForm(); }}>
+            <DialogTrigger asChild><Button variant="accent" onClick={() => resetForm()}><Plus size={16} /> Create Invoice</Button></DialogTrigger>
             <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
-              <DialogHeader><DialogTitle>Create Invoice</DialogTitle></DialogHeader>
+              <DialogHeader><DialogTitle>{editingId ? "Edit Invoice" : "Create Invoice"}</DialogTitle></DialogHeader>
+
               <div className="space-y-5 mt-2">
                 {/* Invoice info */}
                 <div className="grid grid-cols-3 gap-4">
@@ -242,7 +285,7 @@ const AdminInvoices = () => {
 
                 <div><label className="text-sm font-medium mb-1.5 block">Notes</label><Textarea value={form.notes} onChange={e => setForm(f => ({ ...f, notes: e.target.value }))} rows={2} placeholder="Additional notes..." /></div>
 
-                <Button variant="accent" onClick={handleSave} className="w-full">Create Invoice</Button>
+                <Button variant="accent" onClick={handleSave} className="w-full">{editingId ? "Update Invoice" : "Create Invoice"}</Button>
               </div>
             </DialogContent>
           </Dialog>
@@ -290,6 +333,7 @@ const AdminInvoices = () => {
                     <td className="p-4"><span className={`text-xs px-2 py-1 rounded-full font-medium capitalize ${statusColor(inv.status)}`}>{inv.status}</span></td>
                     <td className="p-4"><div className="flex gap-1">
                       <button onClick={() => handleView(inv)} className="p-1.5 rounded hover:bg-muted transition-colors" title="View"><Eye size={14} className="text-muted-foreground" /></button>
+                      {inv.status !== "paid" && <button onClick={() => handleEdit(inv)} className="p-1.5 rounded hover:bg-muted transition-colors" title="Edit"><Pencil size={14} className="text-muted-foreground" /></button>}
                       {inv.status !== "paid" && <button onClick={() => markPaid(inv)} className="p-1.5 rounded hover:bg-green-50 transition-colors" title="Mark Paid"><CheckCircle size={14} className="text-green-600" /></button>}
                       <button onClick={() => remove(inv.id)} className="p-1.5 rounded hover:bg-destructive/10 transition-colors"><Trash2 size={14} className="text-destructive" /></button>
                     </div></td>
