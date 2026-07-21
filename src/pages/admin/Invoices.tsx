@@ -90,6 +90,13 @@ const AdminInvoices = () => {
   const addItem = () => setItems(prev => [...prev, { ...emptyItem }]);
   const removeItem = (idx: number) => setItems(prev => prev.length > 1 ? prev.filter((_, i) => i !== idx) : prev);
 
+  const resetForm = () => {
+    setEditingId(null);
+    setForm({ invoice_number: "", invoice_date: new Date().toISOString().split("T")[0], due_date: "", notes: "", gst_percent: "18", status: "pending" });
+    setItems([{ ...emptyItem }]);
+    setSelectedClientId("");
+  };
+
   const handleSave = async () => {
     if (!selectedClientId || items.every(i => !i.service_name)) {
       toast({ title: "Please select a client and add at least one service", variant: "destructive" });
@@ -100,7 +107,7 @@ const AdminInvoices = () => {
     const invNum = form.invoice_number || `INV-${String(invCount).padStart(4, "0")}`;
 
     try {
-      const { data: inv, error } = await (supabase as any).from("invoices").insert({
+      const payload = {
         invoice_number: invNum,
         client_id: client.id,
         client_name: client.name,
@@ -115,12 +122,23 @@ const AdminInvoices = () => {
         due_date: form.due_date || null,
         notes: form.notes || null,
         status: form.status,
-      }).select().single();
-      if (error) throw error;
+      };
 
-      // Insert items
+      let invId: string;
+      if (editingId) {
+        const { error } = await (supabase as any).from("invoices").update(payload).eq("id", editingId);
+        if (error) throw error;
+        invId = editingId;
+        // Replace items
+        await (supabase as any).from("invoice_items").delete().eq("invoice_id", invId);
+      } else {
+        const { data: inv, error } = await (supabase as any).from("invoices").insert(payload).select().single();
+        if (error) throw error;
+        invId = inv.id;
+      }
+
       const itemRows = items.filter(i => i.service_name).map(i => ({
-        invoice_id: inv.id,
+        invoice_id: invId,
         service_name: i.service_name,
         description: i.description || null,
         qty: i.qty,
@@ -133,10 +151,8 @@ const AdminInvoices = () => {
       }
 
       queryClient.invalidateQueries({ queryKey: ["invoices"] });
-      toast({ title: "Invoice created successfully" });
-      setForm({ invoice_number: "", invoice_date: new Date().toISOString().split("T")[0], due_date: "", notes: "", gst_percent: "18", status: "pending" });
-      setItems([{ ...emptyItem }]);
-      setSelectedClientId("");
+      toast({ title: editingId ? "Invoice updated successfully" : "Invoice created successfully" });
+      resetForm();
       setOpen(false);
     } catch (err: any) {
       toast({ title: "Error", description: err.message, variant: "destructive" });
@@ -149,12 +165,35 @@ const AdminInvoices = () => {
     toast({ title: "Invoice marked as paid" });
   };
 
+  const handleEdit = async (inv: Invoice) => {
+    if (inv.status === "paid") {
+      toast({ title: "Paid invoices cannot be edited", variant: "destructive" });
+      return;
+    }
+    setEditingId(inv.id);
+    setSelectedClientId(inv.client_id || "");
+    setForm({
+      invoice_number: inv.invoice_number,
+      invoice_date: inv.invoice_date || "",
+      due_date: inv.due_date || "",
+      notes: inv.notes || "",
+      gst_percent: String(inv.gst_percent ?? 18),
+      status: inv.status,
+    });
+    const { data } = await (supabase as any).from("invoice_items").select("*").eq("invoice_id", inv.id);
+    setItems((data && data.length > 0) ? data.map((d: any) => ({
+      id: d.id, service_name: d.service_name, description: d.description || "", qty: d.qty, rate: Number(d.rate), amount: Number(d.amount),
+    })) : [{ ...emptyItem }]);
+    setOpen(true);
+  };
+
   const handleView = async (inv: Invoice) => {
     setViewInvoice(inv);
     const { data } = await (supabase as any).from("invoice_items").select("*").eq("invoice_id", inv.id);
     setViewItems(data || []);
     setViewOpen(true);
   };
+
 
   const statusColor = (s: string) => {
     if (s === "paid") return "bg-green-100 text-green-700";
