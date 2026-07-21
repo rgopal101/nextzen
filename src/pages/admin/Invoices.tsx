@@ -285,7 +285,7 @@ const AdminInvoices = () => {
 
                 <div><label className="text-sm font-medium mb-1.5 block">Notes</label><Textarea value={form.notes} onChange={e => setForm(f => ({ ...f, notes: e.target.value }))} rows={2} placeholder="Additional notes..." /></div>
 
-                <Button variant="accent" onClick={handleSave} className="w-full">Create Invoice</Button>
+                <Button variant="accent" onClick={handleSave} className="w-full">{editingId ? "Update Invoice" : "Create Invoice"}</Button>
               </div>
             </DialogContent>
           </Dialog>
