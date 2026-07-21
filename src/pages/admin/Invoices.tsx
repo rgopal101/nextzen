@@ -39,6 +39,7 @@ const AdminInvoices = () => {
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const [open, setOpen] = useState(false);
+  const [editingId, setEditingId] = useState<string | null>(null);
   const [viewOpen, setViewOpen] = useState(false);
   const [viewInvoice, setViewInvoice] = useState<Invoice | null>(null);
   const [viewItems, setViewItems] = useState<InvoiceItem[]>([]);
@@ -49,6 +50,7 @@ const AdminInvoices = () => {
     invoice_number: "", invoice_date: new Date().toISOString().split("T")[0],
     due_date: "", notes: "", gst_percent: "18", status: "pending",
   });
+
 
   const { data: clients = [] } = useQuery({
     queryKey: ["clients"],
