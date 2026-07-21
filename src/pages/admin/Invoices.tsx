@@ -333,6 +333,7 @@ const AdminInvoices = () => {
                     <td className="p-4"><span className={`text-xs px-2 py-1 rounded-full font-medium capitalize ${statusColor(inv.status)}`}>{inv.status}</span></td>
                     <td className="p-4"><div className="flex gap-1">
                       <button onClick={() => handleView(inv)} className="p-1.5 rounded hover:bg-muted transition-colors" title="View"><Eye size={14} className="text-muted-foreground" /></button>
+                      {inv.status !== "paid" && <button onClick={() => handleEdit(inv)} className="p-1.5 rounded hover:bg-muted transition-colors" title="Edit"><Pencil size={14} className="text-muted-foreground" /></button>}
                       {inv.status !== "paid" && <button onClick={() => markPaid(inv)} className="p-1.5 rounded hover:bg-green-50 transition-colors" title="Mark Paid"><CheckCircle size={14} className="text-green-600" /></button>}
                       <button onClick={() => remove(inv.id)} className="p-1.5 rounded hover:bg-destructive/10 transition-colors"><Trash2 size={14} className="text-destructive" /></button>
                     </div></td>
