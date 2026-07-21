@@ -126,6 +126,13 @@ const InvoicePDF = ({ invoice, items, companyInfo }: { invoice: Invoice; items: 
                 ...(invoice.status === "paid" ? { background: "#dcfce7", color: "#15803d" } : invoice.status === "overdue" ? { background: "#fee2e2", color: "#dc2626" } : { background: "#fef3c7", color: "#b45309" })
               }}>{invoice.status}</span>
             </div>
+            <div style={{ marginTop: 14 }}>
+              <div style={{ fontSize: 10, textTransform: "uppercase" as const, letterSpacing: 1, color: "#94a3b8", fontWeight: 700, marginBottom: 6 }}>Bill To</div>
+              <div style={{ fontSize: 14, fontWeight: 700, color: "#1e293b", marginBottom: 2 }}>{invoice.client_name}</div>
+              {invoice.client_email && <div style={{ fontSize: 11, color: "#64748b" }}>{invoice.client_email}</div>}
+              {invoice.client_phone && <div style={{ fontSize: 11, color: "#64748b" }}>Phone: {invoice.client_phone}</div>}
+              {invoice.client_gst && <div style={{ fontSize: 11, color: "#334155", fontWeight: 600 }}>GSTIN: {invoice.client_gst}</div>}
+            </div>
           </div>
         </div>
 
@@ -145,26 +152,6 @@ const InvoicePDF = ({ invoice, items, companyInfo }: { invoice: Invoice; items: 
           </div>
         </div>
 
-        {/* Bill To section: Company left, Client right */}
-        <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 22 }}>
-          <div>
-            <div style={{ fontSize: 10, textTransform: "uppercase" as const, letterSpacing: 1, color: "#94a3b8", fontWeight: 700, marginBottom: 8 }}>From</div>
-            <div style={{ fontSize: 15, fontWeight: 700, color: "#1e293b", marginBottom: 2 }}>{companyInfo.company_name || "Your Company"}</div>
-            {companyInfo.address && <div style={{ fontSize: 11, color: "#64748b", lineHeight: 1.7, maxWidth: 260 }}>{companyInfo.address}</div>}
-            {companyInfo.mobile && <div style={{ fontSize: 11, color: "#64748b" }}>Phone: {companyInfo.mobile}</div>}
-            {companyInfo.email && <div style={{ fontSize: 11, color: "#64748b" }}>Email: {companyInfo.email}</div>}
-            {(companyInfo.gst_number || invoice.company_gst) && (
-              <div style={{ fontSize: 11, color: "#334155", fontWeight: 600 }}>GSTIN: {companyInfo.gst_number || invoice.company_gst}</div>
-            )}
-          </div>
-          <div style={{ textAlign: "right" }}>
-            <div style={{ fontSize: 10, textTransform: "uppercase" as const, letterSpacing: 1, color: "#94a3b8", fontWeight: 700, marginBottom: 8 }}>Bill To</div>
-            <div style={{ fontSize: 15, fontWeight: 700, color: "#1e293b", marginBottom: 2 }}>{invoice.client_name}</div>
-            {invoice.client_email && <div style={{ fontSize: 11, color: "#64748b" }}>{invoice.client_email}</div>}
-            {invoice.client_phone && <div style={{ fontSize: 11, color: "#64748b" }}>Phone: {invoice.client_phone}</div>}
-            {invoice.client_gst && <div style={{ fontSize: 11, color: "#334155", fontWeight: 600 }}>GSTIN: {invoice.client_gst}</div>}
-          </div>
-        </div>
 
         {/* Items Table */}
         <table style={{ width: "100%", borderCollapse: "collapse", marginBottom: 20 }}>
