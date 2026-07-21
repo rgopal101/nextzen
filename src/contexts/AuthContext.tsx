@@ -33,7 +33,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       .from("profiles")
       .select("full_name, email, avatar_url")
       .eq("id", userId)
-      .single();
+      .maybeSingle();
     setProfile(data);
   }, []);
 
@@ -47,36 +47,32 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   // Auth state listener — set up BEFORE getSession
   useEffect(() => {
+    const handleSession = async (session: Session | null) => {
+      setSession(session);
+      setUser(session?.user ?? null);
+      if (session?.user) {
+        await Promise.all([fetchProfile(session.user.id), fetchRoles(session.user.id)]);
+      } else {
+        setProfile(null);
+        setRoles([]);
+      }
+      setLoading(false);
+    };
+
     const { data: { subscription } } = supabase.auth.onAuthStateChange(
-      async (_event, session) => {
-        setSession(session);
-        setUser(session?.user ?? null);
-        if (session?.user) {
-          // Use setTimeout to avoid deadlock with Supabase auth
-          setTimeout(() => {
-            fetchProfile(session.user.id);
-            fetchRoles(session.user.id);
-          }, 0);
-        } else {
-          setProfile(null);
-          setRoles([]);
-        }
-        setLoading(false);
+      (_event, session) => {
+        // Defer async work to avoid deadlock with Supabase auth
+        setTimeout(() => { handleSession(session); }, 0);
       }
     );
 
     supabase.auth.getSession().then(({ data: { session } }) => {
-      setSession(session);
-      setUser(session?.user ?? null);
-      if (session?.user) {
-        fetchProfile(session.user.id);
-        fetchRoles(session.user.id);
-      }
-      setLoading(false);
+      handleSession(session);
     });
 
     return () => subscription.unsubscribe();
   }, [fetchProfile, fetchRoles]);
+
 
   // Inactivity auto-logout
   useEffect(() => {
