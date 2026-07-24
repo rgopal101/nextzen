@@ -4,13 +4,24 @@ import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import SEOHead from "@/components/SEOHead";
 import PublicLayout from "@/components/PublicLayout";
-
+import axios from "axios";
+import { projects } from "@/api";
 const Projects = () => {
   const { data: projects = [] } = useQuery({
     queryKey: ["public-projects"],
     queryFn: async () => {
       const { data } = await supabase.from("projects").select("*").order("created_at", { ascending: false });
       return data || [];
+
+    //       const res = await axios.get(projects, {
+    //     params: {
+    //       sort: "created_at",
+    //       order: "DESC",
+    //     }
+    //   }
+    // );
+
+    // return res.data.data || [];
     },
   });
 

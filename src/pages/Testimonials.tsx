@@ -4,13 +4,25 @@ import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import SEOHead from "@/components/SEOHead";
 import PublicLayout from "@/components/PublicLayout";
-
+import axios from "axios";
+import { testimonials } from "@/api";
 const Testimonials = () => {
   const { data: testimonials = [] } = useQuery({
     queryKey: ["public-testimonials"],
     queryFn: async () => {
       const { data } = await supabase.from("testimonials").select("*").order("created_at", { ascending: false });
       return data || [];
+
+    //      const res = await axios.get(testimonials,
+    //   {
+    //     params: {
+    //       sort: "created_at",
+    //       order: "DESC",
+    //     },
+    //   }
+    // );
+
+    // return res.data.data || [];
     },
   });
 

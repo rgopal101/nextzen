@@ -7,7 +7,8 @@ import { useToast } from "@/hooks/use-toast";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import AdminLayout from "@/components/AdminLayout";
-
+import axios from "axios";
+import { chatbot } from "@/api";
 interface FAQ { id: string; question: string; answer: string; sort_order: number; }
 
 const AdminChatbot = () => {
@@ -21,6 +22,13 @@ const AdminChatbot = () => {
     queryFn: async () => {
       const { data } = await supabase.from("site_settings").select("*").eq("key", "chatbot");
       return (data && data[0]?.value) as any || { enabled: true, welcome_message: "Hello 👋\nWelcome to Nextzen Softech.\nHow can we help you today?" };
+   
+  //   const res = await axios.get(
+  //   `${API}/api/site-settings/chatbot`
+  // );
+
+  // return res.data.data;
+
     },
   });
 

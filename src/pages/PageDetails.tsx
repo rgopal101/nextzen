@@ -3,7 +3,8 @@ import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import PublicLayout from "@/components/PublicLayout";
 import SEOHead from "@/components/SEOHead";
-
+import axios from "axios";
+import { pages } from "@/api";
 const PageDetails = () => {
   const { slug } = useParams<{ slug: string }>();
 
@@ -18,6 +19,17 @@ const PageDetails = () => {
         .single();
       if (error) throw error;
       return data;
+
+    //     const res = await axios.get(
+    //   `${pages}/${slug}`,
+    //   {
+    //     params:{
+    //       status:"published"
+    //     }
+    //   }
+    // );
+
+    // return res.data.data;
     },
     enabled: !!slug,
   });

@@ -12,7 +12,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
 import InvoicePDF from "@/components/InvoicePDF";
-
+import axios from "axios";
+import {client,site_setting} from '@/api/index'
 interface Client {
   id: string; name: string; company_name: string | null; gst_number: string | null;
   email: string | null; mobile: string | null; address: string | null;
@@ -55,9 +56,17 @@ const AdminInvoices = () => {
   const { data: clients = [] } = useQuery({
     queryKey: ["clients"],
     queryFn: async () => {
-      const { data, error } = await (supabase as any).from("clients").select("*").order("name");
-      if (error) throw error;
-      return data as Client[];
+      // const { data, error } = await (supabase as any).from("clients").select("*").order("name");
+      // if (error) throw error;
+      // return data as Client[];
+
+      const res = await axios.get(
+   `${client}/api/clients`
+ );
+
+
+ return res.data.data;
+
     },
   });
 
@@ -66,6 +75,12 @@ const AdminInvoices = () => {
     queryFn: async () => {
       const { data } = await supabase.from("site_settings").select("*").eq("key", "company_info").maybeSingle();
       return (data?.value as any) || {};
+
+//        const res = await axios.get(
+//    `${site_setting}/company_info`
+//  );
+
+//  return res.data?.data.value;
     },
   });
 

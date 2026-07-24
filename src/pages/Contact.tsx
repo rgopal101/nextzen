@@ -9,7 +9,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { useSiteSettings } from "@/hooks/use-site-settings";
 import SEOHead from "@/components/SEOHead";
 import PublicLayout from "@/components/PublicLayout";
-
+import { leads } from "@/api";
+import axios from "axios";
 const Contact = () => {
   const { toast } = useToast();
   const [loading, setLoading] = useState(false);
@@ -39,6 +40,44 @@ const Contact = () => {
       message: subject ? `[${subject}] ${message}` : message,
       source_page: "Contact Page",
     });
+
+  //    try {
+
+  //   await axios.post(leads,
+  //     {
+  //       name,
+  //       email,
+  //       phone,
+  //       subject,
+  //       message,
+  //       source_page: "Contact Page",
+  //     }
+  //   );
+
+
+  //   toast({
+  //     title: "Message Sent!",
+  //     description: "We'll get back to you within 24 hours.",
+  //   });
+
+  //   form.reset();
+
+
+  // } catch (error) {
+
+  //   console.error(error);
+
+  //   toast({
+  //     title: "Error",
+  //     description: "Failed to send message. Please try again.",
+  //     variant: "destructive",
+  //   });
+
+
+  // } finally {
+
+
+  // }
     setLoading(false);
 
     if (error) {

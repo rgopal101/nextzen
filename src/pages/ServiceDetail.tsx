@@ -6,10 +6,19 @@ import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import SEOHead from "@/components/SEOHead";
 import PublicLayout from "@/components/PublicLayout";
-
+import axios from "axios";
+import Services from "./Services";
+import { services } from "@/api";
 const ServiceDetail = () => {
   const { slug } = useParams<{ slug: string }>();
+ const getServiceBySlug = async (slug:string) => {
 
+  const res = await axios.get(
+    `${services}/${slug}`
+  );
+
+  return res.data.data;
+};
   const { data: service, isLoading } = useQuery({
     queryKey: ["service-detail", slug],
     queryFn: async () => {
@@ -24,7 +33,13 @@ const ServiceDetail = () => {
     },
     enabled: !!slug,
   });
+// const { data: service, isLoading } = useQuery({
+//   queryKey: ["service-detail", slug],
 
+//   queryFn: () => getServiceBySlug(slug!),
+
+//   enabled: !!slug,
+// });
   if (isLoading) {
     return (
       <PublicLayout>

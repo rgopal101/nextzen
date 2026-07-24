@@ -106,7 +106,6 @@ const App = () => (
               <Route path="/admin/testimonials" element={<AdminRoute><AdminTestimonials /></AdminRoute>} />
               <Route path="/admin/testimonials/add" element={<AdminRoute><TestimonialForm /></AdminRoute>} />
               <Route path="/admin/testimonials/edit/:id" element={<AdminRoute><TestimonialForm /></AdminRoute>} />
-
               <Route path="/admin/leads" element={<AdminRoute><AdminLeads /></AdminRoute>} />
               <Route path="/admin/menus" element={<AdminRoute><AdminMenus /></AdminRoute>} />
               <Route path="/admin/users" element={<AdminRoute><AdminUsers /></AdminRoute>} />

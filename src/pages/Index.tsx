@@ -9,7 +9,7 @@ import SEOHead from "@/components/SEOHead";
 import PublicLayout from "@/components/PublicLayout";
 import useEmblaCarousel from "embla-carousel-react";
 import HomepageHeroSlider from "@/components/HomepageHeroSlider";
-
+import axios from'axios'
 const iconMap: Record<string, any> = { Globe, Code, Smartphone, Search, BarChart3, Palette };
 
 const stats = [
@@ -72,6 +72,11 @@ const Index = () => {
     queryFn: async () => {
       const { data } = await supabase.from("services").select("*").eq("status", "active").order("sort_order").limit(6);
       return data || [];
+    //     const res = await axios.get(
+    //   `${import.meta.env.VITE_API_BASE_URL}/services/home-services`
+    // );
+
+    // return res.data.data;
     },
   });
 
@@ -80,6 +85,11 @@ const Index = () => {
     queryFn: async () => {
       const { data } = await supabase.from("testimonials").select("*").order("created_at", { ascending: false }).limit(6);
       return data || [];
+    //     const res = await axios.get(
+    //   `${import.meta.env.VITE_API_BASE_URL}/testimonials/home-testimonials`
+    // );
+
+    // return res.data.data || [];
     },
   });
 
@@ -88,6 +98,12 @@ const Index = () => {
     queryFn: async () => {
       const { data } = await supabase.from("posts").select("*").eq("status", "published").order("created_at", { ascending: false }).limit(3);
       return data || [];
+    //    const res = await axios.get(
+    //   `${import.meta.env.VITE_API_BASE_URL}/posts/home-posts`
+    // );
+
+    // return res.data.data || [];
+
     },
   });
 

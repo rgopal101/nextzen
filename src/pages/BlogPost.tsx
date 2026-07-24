@@ -5,7 +5,8 @@ import { ArrowLeft, Calendar, Tag } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import SEOHead from "@/components/SEOHead";
 import PublicLayout from "@/components/PublicLayout";
-
+import { posts } from "@/api";
+import axios from "axios";
 const BlogPost = () => {
   const { slug } = useParams<{ slug: string }>();
 
@@ -23,7 +24,25 @@ const BlogPost = () => {
     },
     enabled: !!slug,
   });
+// const { data: post } = useQuery({
+//   queryKey:["blog-post", slug],
 
+//   queryFn: async()=>{
+
+//     const res = await axios.get(
+//       `${posts}/${slug}`,
+//       {
+//         params:{
+//           status:"published"
+//         }
+//       }
+//     );
+
+//     return res.data.data;
+//   },
+
+//   enabled:!!slug
+// });
   if (isLoading) {
     return (
       <PublicLayout>

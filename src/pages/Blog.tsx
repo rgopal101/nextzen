@@ -5,13 +5,27 @@ import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import SEOHead from "@/components/SEOHead";
 import PublicLayout from "@/components/PublicLayout";
-
+import { posts } from "@/api";
+import axios from "axios";
 const Blog = () => {
   const { data: posts = [] } = useQuery({
     queryKey: ["public-posts"],
     queryFn: async () => {
       const { data } = await supabase.from("posts").select("*").eq("status", "published").order("created_at", { ascending: false });
       return data || [];
+
+    //      const res = await axios.get(posts,
+    //   {
+    //     params:{
+    //       status:"published",
+    //       sort:"created_at",
+    //       order:"DESC",
+    //       limit:3
+    //     }
+    //   }
+    // );
+
+    // return res.data.data || [];
     },
   });
 
