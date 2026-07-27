@@ -17,24 +17,25 @@ const AdminLogin = () => {
   const { signIn, resetPassword ,isAdmin} = useAuth();
   const navigate = useNavigate();
   const { toast } = useToast();
-
+ 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsLoading(true);
     const { error } = await signIn(email, password);
     setIsLoading(false);
+  //   if (!isAdmin) {
+  //   return (
+  //     <div className="min-h-screen flex items-center justify-center bg-background">
+  //       <div className="text-center space-y-3">
+  //         <h1 className="text-2xl font-display font-bold text-destructive">Access Denied</h1>
+  //         <p className="text-muted-foreground">You don't have permission to access the admin panel.</p>
+  //       </div>
+  //     </div>
+  //   );
+  // }
     if (error) {
       toast({ title: "Login Failed", description: error, variant: "destructive" });
-    if (!isAdmin) {
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-background">
-        <div className="text-center space-y-3">
-          <h1 className="text-2xl font-display font-bold text-destructive">Access Denied</h1>
-          <p className="text-muted-foreground">You don't have permission to access the admin panel.</p>
-        </div>
-      </div>
-    );
-  }
+  
     } else {
       navigate("/admin");
     }
