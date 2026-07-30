@@ -194,6 +194,12 @@ if (($segments[0] ?? '') === 'backup') {
     handle_backup();
 }
 
+// ------------------------------------------- public frontend read API
+if (($segments[0] ?? '') === 'public') {
+    require_once __DIR__ . '/public.php';
+    handle_public($segments, $method);
+}
+
 // ------------------------------------------------- contact form + mail
 if ($path === 'contact' && $method === 'POST') {
     require_once __DIR__ . '/mail.php';
