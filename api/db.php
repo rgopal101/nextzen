@@ -130,10 +130,9 @@ function decode_rows(string $table, array $rows): array
 /** Encode an incoming value for storage in the given column. */
 function encode_value(string $table, string $column, $value)
 {
-    $cols = table_columns($table);
-    $type = $cols[$column] ?? 'text';
     if ($value === null) return null;
-    if ($type === 'json' || is_array($value)) {
+    if (is_json_column($table, $column) || is_array($value)) {
+
         return json_encode($value, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
     }
     if (is_bool($value)) return $value ? 1 : 0;
