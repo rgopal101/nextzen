@@ -13,7 +13,6 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
 import InvoicePDF from "@/components/InvoicePDF";
 import axios from "axios";
-import {client,site_setting} from '@/api/index'
 interface Client {
   id: string; name: string; company_name: string | null; gst_number: string | null;
   email: string | null; mobile: string | null; address: string | null;
