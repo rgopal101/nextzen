@@ -3,6 +3,12 @@
 SET NAMES utf8mb4;
 SET FOREIGN_KEY_CHECKS = 0;
 
+-- ---------- users (login accounts)
+-- Default password for every account below: Admin@123  (change it after first login)
+INSERT INTO `users` (`id`,`email`,`password_hash`,`full_name`) VALUES
+('86921355-3778-40bb-9222-f89f6923c995','rgopal101@gmail.com','$2y$10$FXO8EEfXih22dj0CeDnJzeV.zCJTQo8dS9QuT6f2aAbEGDC3rscfG','Admin'),
+('1bc4b83b-cd84-47c9-a53c-cd8f7cce1fe2','nextzensoftech@gmail.com','$2y$10$FXO8EEfXih22dj0CeDnJzeV.zCJTQo8dS9QuT6f2aAbEGDC3rscfG','Nextzen Softech');
+
 -- ---------- profiles (2 rows)
 INSERT INTO `profiles` (`id`,`email`,`full_name`,`avatar_url`,`created_at`,`updated_at`) VALUES
 ('86921355-3778-40bb-9222-f89f6923c995','rgopal101@gmail.com','Admin',NULL,'2026-03-04 04:28:42','2026-03-04 04:28:42'),
@@ -141,11 +147,5 @@ INSERT INTO `email_templates` (`id`,`name`,`slug`,`subject`,`body`,`description`
 ('8fa9997d-5bc9-43e0-8cc0-dea5f155cb7a','Project Update','project-update','Project Update: {{project_name}}','Hello {{client_name}},\n\nUpdate on your project: {{project_name}}\n\nStatus: {{status}}\nProgress: {{progress}}%','Sent when a project status is updated','2026-03-05 07:23:23','2026-03-05 07:23:23');
 
 -- ---------- activity_logs (0 rows)
-
--- ---------- users (login accounts)
--- Default password for every account below: Admin@123  (change it after first login)
-INSERT INTO `users` (`id`,`email`,`password_hash`,`full_name`) VALUES
-('86921355-3778-40bb-9222-f89f6923c995','rgopal101@gmail.com','$2y$10$e0NRzC5tW3F1o1sQKQhF3O0k0mQ0Wq1cQ0Zt0h5YQ2f1sVJ9cN9Iq','Admin'),
-('1bc4b83b-cd84-47c9-a53c-cd8f7cce1fe2','nextzensoftech@gmail.com','$2y$10$e0NRzC5tW3F1o1sQKQhF3O0k0mQ0Wq1cQ0Zt0h5YQ2f1sVJ9cN9Iq','Nextzen Softech');
 
 SET FOREIGN_KEY_CHECKS = 1;
