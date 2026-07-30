@@ -1,9 +1,9 @@
 import { createContext, useContext, useEffect, useState, useCallback, ReactNode } from "react";
-import { Session, User } from "@supabase/supabase-js";
-import { supabase } from "@/integrations/supabase/client";
-import type { Database } from "@/integrations/supabase/types";
+import { supabase, type AppSession, type AppUser } from "@/lib/api-client";
 
-type AppRole = Database["public"]["Enums"]["app_role"];
+type Session = AppSession;
+type User = AppUser;
+type AppRole = "super_admin" | "admin" | "editor";
 
 interface AuthContextType {
   session: Session | null;
@@ -42,7 +42,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       .from("user_roles")
       .select("role")
       .eq("user_id", userId);
-    setRoles(data?.map((r) => r.role) ?? []);
+    setRoles((data?.map((r: any) => r.role) ?? []) as AppRole[]);
   }, []);
 
   // Auth state listener — set up BEFORE getSession

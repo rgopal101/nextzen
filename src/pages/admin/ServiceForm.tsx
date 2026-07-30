@@ -7,7 +7,7 @@ import { Textarea } from "@/components/ui/textarea";
 import AdminLayout from "@/components/AdminLayout";
 import { AdminBreadcrumb } from "@/components/AdminBreadcrumb";
 import { useAdminTable } from "@/hooks/use-admin-table";
-import { supabase } from "@/integrations/supabase/client";
+import { supabase } from "@/lib/api-client";
 import { useToast } from "@/hooks/use-toast";
 import ReactQuill from "react-quill-new";
 import "react-quill-new/dist/quill.snow.css";

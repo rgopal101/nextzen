@@ -1,11 +1,10 @@
 import { motion } from "framer-motion";
 import { Star } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
+import { supabase } from "@/lib/api-client";
 import SEOHead from "@/components/SEOHead";
 import PublicLayout from "@/components/PublicLayout";
 import axios from "axios";
-import { testimonials } from "@/api";
 const Testimonials = () => {
   const { data: testimonials = [] } = useQuery({
     queryKey: ["public-testimonials"],

@@ -4,7 +4,7 @@ import { Link } from "react-router-dom";
 import { ArrowRight, Code, Smartphone, Search, BarChart3, Palette, Globe, Star, CheckCircle, Users, Briefcase, Zap, ChevronLeft, ChevronRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useQuery } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
+import { supabase } from "@/lib/api-client";
 import SEOHead from "@/components/SEOHead";
 import PublicLayout from "@/components/PublicLayout";
 import useEmblaCarousel from "embla-carousel-react";

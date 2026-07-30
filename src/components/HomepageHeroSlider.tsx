@@ -5,7 +5,7 @@ import { Autoplay, Navigation, Pagination, EffectFade } from "swiper/modules";
 import { ArrowRight, ChevronLeft, ChevronRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useQuery } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
+import { supabase } from "@/lib/api-client";
 import { motion, AnimatePresence } from "framer-motion";
 
 // @ts-ignore

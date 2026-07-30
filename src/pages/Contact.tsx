@@ -5,11 +5,10 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/hooks/use-toast";
-import { supabase } from "@/integrations/supabase/client";
+import { supabase } from "@/lib/api-client";
 import { useSiteSettings } from "@/hooks/use-site-settings";
 import SEOHead from "@/components/SEOHead";
 import PublicLayout from "@/components/PublicLayout";
-import { leads } from "@/api";
 import axios from "axios";
 const Contact = () => {
   const { toast } = useToast();

@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Save, Upload, Trash2, Image as ImageIcon } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
+import { supabase } from "@/lib/api-client";
 import AdminLayout from "@/components/AdminLayout";
 
 const LogoUploadField = ({

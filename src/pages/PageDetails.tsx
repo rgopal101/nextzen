@@ -1,10 +1,9 @@
 import { useParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
+import { supabase } from "@/lib/api-client";
 import PublicLayout from "@/components/PublicLayout";
 import SEOHead from "@/components/SEOHead";
 import axios from "axios";
-import { pages } from "@/api";
 const PageDetails = () => {
   const { slug } = useParams<{ slug: string }>();
 

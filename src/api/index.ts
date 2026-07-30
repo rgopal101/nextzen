@@ -1,19 +1,23 @@
-const API_BASE1 = "https://crm.vayubooking.com";   
-const API_BASE = "https://api.vayubooking.com/api";   
-// const API_BASE = "http://localhost:5000/api";   
-export const login=`${API_BASE}/login`;
-export const register=`${API_BASE}/register`;
-export const services=`${API_BASE}/services`;
-export const testimonials=`${API_BASE}/testimonials`;
-export const posts=`${API_BASE}/posts`;
-export const projects=`${API_BASE}/projects`;
-export const leads=`${API_BASE}/leads`;
-export const pages=`${API_BASE}/pages`;
-export const dashboardStats=`${API_BASE}/dashboard/stats`;
-export const chatbot=`${API_BASE}/site-settings/chatbot`;
-export const client=`${API_BASE}/client`;
-export const site_setting=`${API_BASE}/api/siteSetting`;
-export const invoices=`${API_BASE}/api/invoices`;
+/**
+ * PHP API base URL.
+ * Set VITE_API_BASE_URL in .env to your hosted API, e.g.
+ *   VITE_API_BASE_URL="https://yourdomain.com/api"
+ */
+export const API_BASE =
+  (import.meta.env.VITE_API_BASE_URL as string | undefined)?.replace(/\/$/, "") || "/api";
 
+export const endpoints = {
+  login: `${API_BASE}/auth/login`,
+  register: `${API_BASE}/auth/register`,
+  me: `${API_BASE}/auth/me`,
+  forgotPassword: `${API_BASE}/auth/forgot-password`,
+  resetPassword: `${API_BASE}/auth/reset-password`,
+  changePassword: `${API_BASE}/auth/change-password`,
+  users: `${API_BASE}/users`,
+  upload: `${API_BASE}/upload`,
+  backup: `${API_BASE}/backup`,
+  dashboardStats: `${API_BASE}/dashboard/stats`,
+  table: (name: string) => `${API_BASE}/table/${name}`,
+};
 
-
+export default endpoints;

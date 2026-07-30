@@ -8,12 +8,11 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import AdminLayout from "@/components/AdminLayout";
 import { useAdminTable } from "@/hooks/use-admin-table";
-import { supabase } from "@/integrations/supabase/client";
+import { supabase } from "@/lib/api-client";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
 import InvoicePDF from "@/components/InvoicePDF";
 import axios from "axios";
-import {client,site_setting} from '@/api/index'
 interface Client {
   id: string; name: string; company_name: string | null; gst_number: string | null;
   email: string | null; mobile: string | null; address: string | null;
@@ -60,12 +59,9 @@ const AdminInvoices = () => {
       // if (error) throw error;
       // return data as Client[];
 
-      const res = await axios.get(
-   `${client}/api/clients`
- );
-
-
- return res.data.data;
+      const { data, error } = await (supabase as any).from("clients").select("*").order("name", { ascending: true });
+      if (error) throw new Error(error.message);
+      return data as Client[];
 
     },
   });

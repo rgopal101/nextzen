@@ -3,18 +3,18 @@ import { motion } from "framer-motion";
 import { ArrowRight, ArrowLeft } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useQuery } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
+import { supabase } from "@/lib/api-client";
 import SEOHead from "@/components/SEOHead";
 import PublicLayout from "@/components/PublicLayout";
 import axios from "axios";
 import Services from "./Services";
-import { services } from "@/api";
+import { endpoints } from "@/api";
 const ServiceDetail = () => {
   const { slug } = useParams<{ slug: string }>();
  const getServiceBySlug = async (slug:string) => {
 
   const res = await axios.get(
-    `${services}/${slug}`
+    `${endpoints.table("services")}?f[]=eq:slug:${slug}&single=strict`
   );
 
   return res.data.data;
