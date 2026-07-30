@@ -243,9 +243,16 @@ if (($segments[0] ?? '') === 'table') {
         $extra = [];
         if ($policy['read'] === 'admin') {
             require_admin();
+        } elseif ($policy['read'] === 'self') {
+            $me = require_auth();
+            if (!user_is_admin()) {
+                $ownCol = isset($cols['user_id']) ? 'user_id' : 'id';
+                $extra[] = "`$ownCol` = " . "'" . db()->real_escape_string($me['id']) . "'";
+            }
         } elseif (!user_is_admin() && $policy['publicWhere']) {
             $extra[] = $policy['publicWhere'];
         }
+
 
         [$whereSql, $params] = $buildWhere($extra);
 
