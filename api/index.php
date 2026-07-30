@@ -353,6 +353,10 @@ if (($segments[0] ?? '') === 'table') {
                 if ($found) $out[] = decode_row($table, $found);
             }
         }
+        if ($table === 'leads' && $out) {
+            require_once __DIR__ . '/mail.php';
+            foreach ($out as $lead) notify_new_lead($lead);
+        }
         json_out(['data' => $out, 'error' => null], 201);
     }
 
