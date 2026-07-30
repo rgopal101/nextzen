@@ -84,12 +84,33 @@ function table_columns(string $table): array
     return $cache[$table] = $cols;
 }
 
+/**
+ * Columns that hold JSON.
+ * MySQL 8 reports these as DATA_TYPE 'json', but MariaDB stores JSON as
+ * LONGTEXT, so we keep an explicit map to stay compatible with both.
+ */
+const JSON_COLUMNS = [
+    'projects'        => ['images', 'tech_used'],
+    'posts'           => ['tags'],
+    'pages'           => ['blocks'],
+    'email_templates' => ['items'],
+    'invoices'        => ['items'],
+    'site_settings'   => ['value'],
+];
+
+function is_json_column(string $table, string $column): bool
+{
+    if (in_array($column, JSON_COLUMNS[$table] ?? [], true)) return true;
+    return (table_columns($table)[$column] ?? '') === 'json';
+}
+
 /** Decode JSON columns so the client receives arrays/objects, not strings. */
 function decode_row(string $table, array $row): array
 {
     $cols = table_columns($table);
     foreach ($row as $k => $v) {
-        if (($cols[$k] ?? '') === 'json' && is_string($v)) {
+        if (is_json_column($table, $k) && is_string($v)) {
+
             $decoded = json_decode($v, true);
             $row[$k] = $decoded === null && $v !== 'null' ? $v : $decoded;
         } elseif (in_array($cols[$k] ?? '', ['decimal', 'float', 'double'], true) && $v !== null) {
