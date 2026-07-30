@@ -16,6 +16,10 @@ export const endpoints = {
   users: `${API_BASE}/users`,
   upload: `${API_BASE}/upload`,
   backup: `${API_BASE}/backup`,
+  contact: `${API_BASE}/contact`,
+  sendInvoice: `${API_BASE}/invoices/send`,
+  settings: `${API_BASE}/settings`,
+  health: `${API_BASE}/health`,
   dashboardStats: `${API_BASE}/dashboard/stats`,
   table: (name: string) => `${API_BASE}/table/${name}`,
 };
