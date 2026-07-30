@@ -130,7 +130,8 @@ class QueryBuilder<T = any> implements PromiseLike<Result<T>> {
   }
 
   // --- shaping
-  select(cols = "*") {
+  select(cols = "*", opts?: { count?: string; head?: boolean }) {
+    if (opts?.count) this.wantsCount = true;
     if (this.mode === "select") this.columns = cols.replace(/\s+/g, "");
     return this;
   }
@@ -223,7 +224,7 @@ const auth = {
     return {
       data: {
         subscription: {
-          unsubscribe: () => listeners.delete(cb),
+          unsubscribe: () => { listeners.delete(cb); },
         },
       },
     };
@@ -250,7 +251,7 @@ const auth = {
     setSession(null, "SIGNED_OUT");
     return { error: null };
   },
-  async resetPasswordForEmail(email: string) {
+  async resetPasswordForEmail(email: string, _opts?: { redirectTo?: string }) {
     const res = await request(endpoints.forgotPassword, {
       method: "POST",
       body: JSON.stringify({ email }),
