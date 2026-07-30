@@ -59,12 +59,9 @@ const AdminInvoices = () => {
       // if (error) throw error;
       // return data as Client[];
 
-      const res = await axios.get(
-   `${client}/api/clients`
- );
-
-
- return res.data.data;
+      const { data, error } = await (supabase as any).from("clients").select("*").order("name", { ascending: true });
+      if (error) throw new Error(error.message);
+      return data as Client[];
 
     },
   });
