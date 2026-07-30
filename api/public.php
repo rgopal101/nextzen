@@ -8,7 +8,7 @@
  *   GET  /api/public/services            ?limit=&offset=
  *   GET  /api/public/services/{slug}
  *   GET  /api/public/projects            ?limit=&offset=
- *   GET  /api/public/projects/{slug}
+ *   GET  /api/public/projects/{id}
  *   GET  /api/public/posts               ?limit=&offset=&q=
  *   GET  /api/public/posts/{slug}
  *   GET  /api/public/pages/{slug}
@@ -39,7 +39,7 @@ function pub_menu(string $slug): array
     $menu = db_one('SELECT id, name, slug FROM menus WHERE slug = ?', [$slug]);
     if (!$menu) return [];
     $items = decode_rows('menu_items', db_all(
-        "SELECT * FROM menu_items WHERE menu_id = ? AND status = 'active' ORDER BY sort_order ASC, created_at ASC",
+        "SELECT * FROM menu_items WHERE menu_id = ? AND status = 'active' ORDER BY order_no ASC, created_at ASC",
         [$menu['id']]
     ));
     // nest children under their parent
@@ -66,7 +66,7 @@ function pub_services(int $limit = 100, int $offset = 0): array
 function pub_projects(int $limit = 100, int $offset = 0): array
 {
     return decode_rows('projects', db_all(
-        "SELECT * FROM projects ORDER BY sort_order ASC, created_at DESC LIMIT ? OFFSET ?",
+        "SELECT * FROM projects ORDER BY created_at DESC LIMIT ? OFFSET ?",
         [$limit, $offset]));
 }
 
@@ -75,8 +75,8 @@ function pub_posts(int $limit = 100, int $offset = 0, string $q = ''): array
     if ($q !== '') {
         $like = '%' . $q . '%';
         return decode_rows('posts', db_all(
-            "SELECT * FROM posts WHERE status = 'published' AND (title LIKE ? OR excerpt LIKE ? OR content LIKE ?)
-              ORDER BY created_at DESC LIMIT ? OFFSET ?", [$like, $like, $like, $limit, $offset]));
+            "SELECT * FROM posts WHERE status = 'published' AND (title LIKE ? OR content LIKE ?)
+              ORDER BY created_at DESC LIMIT ? OFFSET ?", [$like, $like, $limit, $offset]));
     }
     return decode_rows('posts', db_all(
         "SELECT * FROM posts WHERE status = 'published' ORDER BY created_at DESC LIMIT ? OFFSET ?",
@@ -97,12 +97,12 @@ function handle_public(array $segments, string $method): void
             json_out(['data' => [
                 'settings'     => pub_settings(),
                 'sliders'      => decode_rows('homepage_sliders', db_all(
-                    "SELECT * FROM homepage_sliders WHERE status = 'active' ORDER BY sort_order ASC")),
+                    "SELECT * FROM homepage_sliders WHERE status = 'active' ORDER BY order_no ASC")),
                 'services'     => pub_services(12),
                 'projects'     => pub_projects(6),
                 'posts'        => pub_posts(3),
                 'testimonials' => decode_rows('testimonials', db_all(
-                    "SELECT * FROM testimonials ORDER BY sort_order ASC, created_at DESC LIMIT 12")),
+                    "SELECT * FROM testimonials ORDER BY created_at DESC LIMIT 12")),
                 'menus'        => [
                     'top-navbar'           => pub_menu('top-navbar'),
                     'footer-quick-links'   => pub_menu('footer-quick-links'),
@@ -132,7 +132,7 @@ function handle_public(array $segments, string $method): void
 
         case 'projects':
             if ($slug) {
-                $row = db_one("SELECT * FROM projects WHERE slug = ?", [$slug]);
+                $row = db_one("SELECT * FROM projects WHERE id = ?", [$slug]);
                 if (!$row) json_error('Project not found', 404);
                 json_out(['data' => decode_row('projects', $row), 'error' => null]);
             }
@@ -145,7 +145,7 @@ function handle_public(array $segments, string $method): void
                 json_out(['data' => [
                     'post'   => decode_row('posts', $row),
                     'recent' => decode_rows('posts', db_all(
-                        "SELECT id, title, slug, excerpt, featured_image, created_at FROM posts
+                        "SELECT id, title, slug, featured_image, created_at FROM posts
                           WHERE status='published' AND slug <> ? ORDER BY created_at DESC LIMIT 4", [$slug])),
                 ], 'error' => null]);
             }
@@ -159,12 +159,12 @@ function handle_public(array $segments, string $method): void
 
         case 'testimonials':
             json_out(['data' => decode_rows('testimonials', db_all(
-                "SELECT * FROM testimonials ORDER BY sort_order ASC, created_at DESC LIMIT ? OFFSET ?",
+                "SELECT * FROM testimonials ORDER BY created_at DESC LIMIT ? OFFSET ?",
                 [$limit, $offset])), 'error' => null]);
 
         case 'sliders':
             json_out(['data' => decode_rows('homepage_sliders', db_all(
-                "SELECT * FROM homepage_sliders WHERE status = 'active' ORDER BY sort_order ASC")), 'error' => null]);
+                "SELECT * FROM homepage_sliders WHERE status = 'active' ORDER BY order_no ASC")), 'error' => null]);
 
         case 'faqs':
             json_out(['data' => decode_rows('chatbot_faqs', db_all(
@@ -176,11 +176,11 @@ function handle_public(array $segments, string $method): void
             $like = '%' . $q . '%';
             json_out(['data' => [
                 'services' => decode_rows('services', db_all(
-                    "SELECT id,title,slug,short_description FROM services
-                      WHERE status='active' AND (title LIKE ? OR short_description LIKE ?) LIMIT 10", [$like, $like])),
+                    "SELECT id,title,slug,description FROM services
+                      WHERE status='active' AND (title LIKE ? OR description LIKE ?) LIMIT 10", [$like, $like])),
                 'posts'    => decode_rows('posts', db_all(
-                    "SELECT id,title,slug,excerpt FROM posts
-                      WHERE status='published' AND (title LIKE ? OR excerpt LIKE ?) LIMIT 10", [$like, $like])),
+                    "SELECT id,title,slug,featured_image FROM posts
+                      WHERE status='published' AND (title LIKE ? OR content LIKE ?) LIMIT 10", [$like, $like])),
                 'pages'    => decode_rows('pages', db_all(
                     "SELECT id,title,slug FROM pages WHERE status='published' AND title LIKE ? LIMIT 10", [$like])),
             ], 'error' => null]);
