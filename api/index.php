@@ -310,6 +310,7 @@ if (($segments[0] ?? '') === 'table') {
 
     // require write permission for everything below
     if ($policy['write'] === 'admin') require_admin();
+    elseif ($policy['write'] === 'auth') require_auth();
 
     // ---------------------------------------------------------- insert
     if ($method === 'POST') {
