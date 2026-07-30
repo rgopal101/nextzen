@@ -194,6 +194,12 @@ if (($segments[0] ?? '') === 'backup') {
     handle_backup();
 }
 
+// ------------------------------------------------------ xml sitemap
+if (($path === 'sitemap.xml' || $path === 'sitemap') && $method === 'GET') {
+    require_once __DIR__ . '/sitemap.php';
+    handle_sitemap();
+}
+
 // ------------------------------------------- public frontend read API
 if (($segments[0] ?? '') === 'public') {
     require_once __DIR__ . '/public.php';
