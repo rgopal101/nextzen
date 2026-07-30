@@ -5,10 +5,10 @@
  */
 
 // ------------------------------------------------------------ database
-define('DB_HOST', getenv('DB_HOST') ?: 'localhost');
-define('DB_USER', getenv('DB_USER') ?: 'root');
-define('DB_PASS', getenv('DB_PASS') ?: '');
-define('DB_NAME', getenv('DB_NAME') ?: 'nextzen');
+define('DB_HOST', getenv('DB_HOST') ?: '74.208.51.63');
+define('DB_USER', getenv('DB_USER') ?: 'site_api');
+define('DB_PASS', getenv('DB_PASS') ?: 'lSZSxrojr9qc69');
+define('DB_NAME', getenv('DB_NAME') ?: 'site_api');
 define('DB_PORT', (int)(getenv('DB_PORT') ?: 3306));
 
 // ------------------------------------------------------------- security
