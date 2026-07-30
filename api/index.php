@@ -51,9 +51,9 @@ $POLICY = [
     'invoices'         => ['read' => 'admin',  'publicWhere' => null,                    'write' => 'admin'],
     'invoice_items'    => ['read' => 'admin',  'publicWhere' => null,                    'write' => 'admin'],
     'email_templates'  => ['read' => 'admin',  'publicWhere' => null,                    'write' => 'admin'],
-    'activity_logs'    => ['read' => 'admin',  'publicWhere' => null,                    'write' => 'admin'],
-    'profiles'         => ['read' => 'admin',  'publicWhere' => null,                    'write' => 'admin'],
-    'user_roles'       => ['read' => 'admin',  'publicWhere' => null,                    'write' => 'admin'],
+    'activity_logs'    => ['read' => 'admin',  'publicWhere' => null,                    'write' => 'auth'],
+    'profiles'         => ['read' => 'self',   'publicWhere' => null,                    'write' => 'admin'],
+    'user_roles'       => ['read' => 'self',   'publicWhere' => null,                    'write' => 'admin'],
 ];
 
 // ---------------------------------------------------------------- auth
