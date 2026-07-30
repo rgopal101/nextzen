@@ -51,9 +51,9 @@ $POLICY = [
     'invoices'         => ['read' => 'admin',  'publicWhere' => null,                    'write' => 'admin'],
     'invoice_items'    => ['read' => 'admin',  'publicWhere' => null,                    'write' => 'admin'],
     'email_templates'  => ['read' => 'admin',  'publicWhere' => null,                    'write' => 'admin'],
-    'activity_logs'    => ['read' => 'admin',  'publicWhere' => null,                    'write' => 'admin'],
-    'profiles'         => ['read' => 'admin',  'publicWhere' => null,                    'write' => 'admin'],
-    'user_roles'       => ['read' => 'admin',  'publicWhere' => null,                    'write' => 'admin'],
+    'activity_logs'    => ['read' => 'admin',  'publicWhere' => null,                    'write' => 'auth'],
+    'profiles'         => ['read' => 'self',   'publicWhere' => null,                    'write' => 'admin'],
+    'user_roles'       => ['read' => 'self',   'publicWhere' => null,                    'write' => 'admin'],
 ];
 
 // ---------------------------------------------------------------- auth
@@ -194,6 +194,53 @@ if (($segments[0] ?? '') === 'backup') {
     handle_backup();
 }
 
+// ------------------------------------------------- contact form + mail
+if ($path === 'contact' && $method === 'POST') {
+    require_once __DIR__ . '/mail.php';
+    $b = body_json();
+    $name  = trim($b['name'] ?? '');
+    $email = strtolower(trim($b['email'] ?? ''));
+    if ($name === '') json_error('Your name is required');
+    if (!filter_var($email, FILTER_VALIDATE_EMAIL)) json_error('A valid email is required');
+
+    $lead = [
+        'id'          => uuid_v4(),
+        'name'        => $name,
+        'email'       => $email,
+        'phone'       => trim($b['phone'] ?? ''),
+        'message'     => trim($b['message'] ?? ''),
+        'source_page' => trim($b['source_page'] ?? ''),
+    ];
+    db_exec('INSERT INTO leads (id,name,email,phone,message,source_page) VALUES (?,?,?,?,?,?)',
+        array_values($lead));
+    notify_new_lead($lead);
+    json_out(['data' => ['ok' => true, 'id' => $lead['id']], 'error' => null], 201);
+}
+
+// --------------------------------------------------- email an invoice
+if ($path === 'invoices/send' && $method === 'POST') {
+    require_admin();
+    require_once __DIR__ . '/mail.php';
+    $b  = body_json();
+    $id = $b['invoice_id'] ?? '';
+    $inv = db_one('SELECT * FROM invoices WHERE id = ?', [$id]);
+    if (!$inv) json_error('Invoice not found', 404);
+    $to = $b['to'] ?? ($inv['client_email'] ?? '');
+    if (!$to) json_error('No recipient email for this invoice');
+    $ok = send_invoice_mail($inv, $to);
+    json_out(['data' => ['sent' => $ok], 'error' => null]);
+}
+
+// ------------------------------------------- public settings (no auth)
+if ($path === 'settings' && $method === 'GET') {
+    $rows = db_all('SELECT `key`, `value` FROM site_settings');
+    $out = [];
+    foreach ($rows as $r) $out[$r['key']] = json_decode($r['value'], true);
+    json_out(['data' => $out, 'error' => null]);
+}
+
+
+
 // -------------------------------------------------------- table CRUD
 if (($segments[0] ?? '') === 'table') {
     $table = $segments[1] ?? '';
@@ -243,9 +290,16 @@ if (($segments[0] ?? '') === 'table') {
         $extra = [];
         if ($policy['read'] === 'admin') {
             require_admin();
+        } elseif ($policy['read'] === 'self') {
+            $me = require_auth();
+            if (!user_is_admin()) {
+                $ownCol = isset($cols['user_id']) ? 'user_id' : 'id';
+                $extra[] = "`$ownCol` = " . "'" . db()->real_escape_string($me['id']) . "'";
+            }
         } elseif (!user_is_admin() && $policy['publicWhere']) {
             $extra[] = $policy['publicWhere'];
         }
+
 
         [$whereSql, $params] = $buildWhere($extra);
 
@@ -303,6 +357,7 @@ if (($segments[0] ?? '') === 'table') {
 
     // require write permission for everything below
     if ($policy['write'] === 'admin') require_admin();
+    elseif ($policy['write'] === 'auth') require_auth();
 
     // ---------------------------------------------------------- insert
     if ($method === 'POST') {
@@ -344,6 +399,10 @@ if (($segments[0] ?? '') === 'table') {
                 $found = db_one("SELECT * FROM `$table` WHERE `$pk` = ?", [$data[$pk] ?? null]);
                 if ($found) $out[] = decode_row($table, $found);
             }
+        }
+        if ($table === 'leads' && $out) {
+            require_once __DIR__ . '/mail.php';
+            foreach ($out as $lead) notify_new_lead($lead);
         }
         json_out(['data' => $out, 'error' => null], 201);
     }
