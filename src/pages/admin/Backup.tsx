@@ -3,7 +3,7 @@ import { Database, Download, RefreshCw, Clock, Trash2, FileDown, Shield } from "
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
+import { supabase } from "@/lib/api-client";
 import AdminLayout from "@/components/AdminLayout";
 
 interface BackupRecord {

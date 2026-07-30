@@ -1,11 +1,10 @@
 import { motion } from "framer-motion";
 import { ExternalLink } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
+import { supabase } from "@/lib/api-client";
 import SEOHead from "@/components/SEOHead";
 import PublicLayout from "@/components/PublicLayout";
 import axios from "axios";
-import { projects } from "@/api";
 const Projects = () => {
   const { data: projects = [] } = useQuery({
     queryKey: ["public-projects"],

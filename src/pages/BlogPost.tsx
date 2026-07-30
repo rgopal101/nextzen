@@ -1,11 +1,10 @@
 import { useParams, Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
+import { supabase } from "@/lib/api-client";
 import { ArrowLeft, Calendar, Tag } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import SEOHead from "@/components/SEOHead";
 import PublicLayout from "@/components/PublicLayout";
-import { posts } from "@/api";
 import axios from "axios";
 const BlogPost = () => {
   const { slug } = useParams<{ slug: string }>();

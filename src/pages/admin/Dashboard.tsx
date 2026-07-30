@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { FileText, Newspaper, FolderOpen, MessageSquare, Users, Plus, ArrowUpRight } from "lucide-react";
 import { Link } from "react-router-dom";
-import { supabase } from "@/integrations/supabase/client";
+import { supabase } from "@/lib/api-client";
 import { Button } from "@/components/ui/button";
 import AdminLayout from "@/components/AdminLayout";
 

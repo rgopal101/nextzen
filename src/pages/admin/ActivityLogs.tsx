@@ -3,7 +3,7 @@ import { Search, Filter, Download } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { useQuery } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
+import { supabase } from "@/lib/api-client";
 import AdminLayout from "@/components/AdminLayout";
 
 interface ActivityLog { id: string; user_email: string | null; action: string; module: string | null; details: string | null; ip_address: string | null; created_at: string; }
