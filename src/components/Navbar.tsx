@@ -94,11 +94,17 @@ const Navbar = () => {
   const [open, setOpen] = useState(false);
   const location = useLocation();
   const { data: settings } = useSiteSettings();
-  const website = settings?.website || {};
-  const branding = settings?.branding || {};
-  const { data: menuItems = [] } = useMenuByLocation("top-navbar");
+const website =
+  typeof settings?.website === "string"
+    ? JSON.parse(settings.website)
+    : settings?.website || {};
+const branding =
+  typeof settings?.branding === "string"
+    ? JSON.parse(settings.branding)
+    : settings?.branding || {};
+    const { data: menuItems = [] } = useMenuByLocation("top-navbar");
 
-  const headerLogo = branding.header_logo || defaultLogo;
+  const headerLogo = branding?.header_logo || defaultLogo;
 
   return (
     <>

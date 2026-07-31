@@ -12,6 +12,9 @@ import { supabase } from "@/lib/api-client";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
 import InvoicePDF from "@/components/InvoicePDF";
+import { useSiteSettings } from "@/hooks/use-site-settings";
+import defaultLogo from "@/assets/logo.png";
+
 import axios from "axios";
 interface Client {
   id: string; name: string; company_name: string | null; gst_number: string | null;
@@ -51,7 +54,17 @@ const AdminInvoices = () => {
     due_date: "", notes: "", gst_percent: "18", status: "pending",
   });
 
+  const { data: settings } = useSiteSettings();
+const website =
+  typeof settings?.website === "string"
+    ? JSON.parse(settings.website)
+    : settings?.website || {};
+const branding =
+  typeof settings?.branding === "string"
+    ? JSON.parse(settings.branding)
+    : settings?.branding || {};
 
+  const headerLogo = branding?.header_logo || defaultLogo;
   const { data: clients = [] } = useQuery({
     queryKey: ["clients"],
     queryFn: async () => {
@@ -307,7 +320,7 @@ const AdminInvoices = () => {
           <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto">
             <DialogHeader><DialogTitle>Invoice Details</DialogTitle></DialogHeader>
             {viewInvoice && (
-              <InvoicePDF invoice={viewInvoice} items={viewItems} companyInfo={companyInfo} />
+              <InvoicePDF invoice={viewInvoice} items={viewItems} companyInfo={companyInfo} website={website} branding={branding}/>
             )}
           </DialogContent>
         </Dialog>

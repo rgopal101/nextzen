@@ -65,8 +65,12 @@ const AdminChatbot = () => {
     onSuccess: () => { queryClient.invalidateQueries({ queryKey: ["chatbot-faqs"] }); toast({ title: "FAQ removed" }); },
   });
 
-  const enabled = settings?.enabled ?? true;
-  const welcomeMessage = settings?.welcome_message || "";
+ const chatbotSettings =
+  typeof settings === "string"
+    && JSON.parse(settings)
+    
+const enabled = chatbotSettings.enabled;
+const welcomeMessage = chatbotSettings.welcome_message;
 
   return (
     <AdminLayout>
@@ -76,7 +80,7 @@ const AdminChatbot = () => {
             <h1 className="font-display text-2xl font-bold">AI Chatbot</h1>
             <p className="text-sm text-muted-foreground mt-1">Manage the website chatbot widget</p>
           </div>
-          <Button variant={enabled ? "destructive" : "accent"} onClick={() => saveSetting.mutate({ ...settings, enabled: !enabled })}>
+          <Button variant={enabled ? "destructive" : "accent"} onClick={() => saveSetting.mutate({ ...chatbotSettings, enabled: !enabled })}>
             {enabled ? <PowerOff size={16} /> : <Power size={16} />}
             {enabled ? "Disable Chatbot" : "Enable Chatbot"}
           </Button>
@@ -88,7 +92,7 @@ const AdminChatbot = () => {
             <Textarea defaultValue={welcomeMessage} id="welcome-msg" rows={4} />
             <Button variant="accent" size="sm" onClick={() => {
               const el = document.getElementById("welcome-msg") as HTMLTextAreaElement;
-              saveSetting.mutate({ ...settings, welcome_message: el?.value || welcomeMessage });
+              saveSetting.mutate({ ...chatbotSettings, welcome_message: el?.value || welcomeMessage });
             }}>Save Message</Button>
           </div>
 

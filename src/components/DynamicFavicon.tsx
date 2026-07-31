@@ -3,8 +3,12 @@ import { useSiteSettings } from "@/hooks/use-site-settings";
 
 const DynamicFavicon = () => {
   const { data: settings } = useSiteSettings();
-  const favicon = settings?.branding?.favicon;
+const branding =
+  typeof settings?.branding === "string"
+    ? JSON.parse(settings.branding)
+    : settings?.branding || {};
 
+const favicon = branding.favicon;
   useEffect(() => {
     if (!favicon) return;
     let link = document.querySelector("link[rel~='icon']") as HTMLLinkElement | null;

@@ -13,7 +13,24 @@ const AdminPages = () => {
   const { data: pages, isLoading, remove } = useAdminTable<Page>("pages", "updated_at", false);
   const [search, setSearch] = useState("");
   const filtered = pages.filter(p => p.title.toLowerCase().includes(search.toLowerCase()));
+const getPageUrl = (slug: string) => {
+  switch (slug) {
+    case "home":
+      return "/";
 
+    case "about":
+    case "contact":
+    case "services":
+    case "blog":
+    case "projects":
+    case "testimonials":
+  
+      return `/${slug}`;
+
+    default:
+      return `/page/${slug}`;
+  }
+};
   return (
     <AdminLayout>
       <AdminBreadcrumb items={[{ label: "Manage Pages" }]} />
@@ -56,7 +73,7 @@ const AdminPages = () => {
                     <td className="p-4"><div className="flex gap-1">
                       <Link to={`/admin/pages/edit/${page.id}`} className="p-1.5 rounded hover:bg-muted transition-colors"><Edit size={14} className="text-muted-foreground" /></Link>
                       <button onClick={() => remove(page.id)} className="p-1.5 rounded hover:bg-destructive/10 transition-colors"><Trash2 size={14} className="text-destructive" /></button>
-                      {page.status === "published" && <Link to={`/${page.slug}`} target="_blank" className="p-1.5 rounded hover:bg-muted transition-colors"><Eye size={14} className="text-muted-foreground" /></Link>}
+                      {page.status === "published" && <Link  to={getPageUrl(page.slug)} target="_blank" className="p-1.5 rounded hover:bg-muted transition-colors"><Eye size={14} className="text-muted-foreground" /></Link>}
                     </div></td>
                   </tr>
                 ))}

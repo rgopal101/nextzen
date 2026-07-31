@@ -6,7 +6,7 @@ import SEOHead from "@/components/SEOHead";
 import PublicLayout from "@/components/PublicLayout";
 import axios from "axios";
 const Testimonials = () => {
-  const { data: testimonials = [] } = useQuery({
+  const { data: testimonials = [],isLoading } = useQuery({
     queryKey: ["public-testimonials"],
     queryFn: async () => {
       const { data } = await supabase.from("testimonials").select("*").order("created_at", { ascending: false });
@@ -42,7 +42,24 @@ const Testimonials = () => {
 
       <section className="section-padding">
         <div className="container-wide mx-auto">
-          {testimonials.length === 0 ? (
+          {isLoading ? (
+  <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
+    {Array.from({ length: 6 }).map((_, index) => (
+      <div
+        key={index}
+        className="rounded-xl border border-border bg-card p-7 animate-pulse"
+      >
+        <div className="mb-4 h-4 w-24 rounded bg-muted" />
+        <div className="mb-2 h-4 w-full rounded bg-muted" />
+        <div className="mb-2 h-4 w-5/6 rounded bg-muted" />
+        <div className="mb-6 h-4 w-4/6 rounded bg-muted" />
+        <div className="h-4 w-28 rounded bg-muted" />
+        <div className="mt-2 h-3 w-20 rounded bg-muted" />
+      </div>
+    ))}
+  </div>
+) :
+          testimonials.length === 0 ? (
             <p className="text-center text-muted-foreground py-16">No testimonials yet.</p>
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">

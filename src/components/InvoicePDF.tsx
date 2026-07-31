@@ -17,7 +17,18 @@ interface CompanyInfo {
   company_name?: string; gst_number?: string; mobile?: string; email?: string;
   address?: string; website?: string; logo?: string;
 }
+interface Website {
+  email: string;
+  phone: string;
+  address: string;
+  website?: string;
+}
 
+interface Branding {
+  logo?: string;
+  header_logo?: string;
+  favicon?: string;
+}
 const printStyles = `
 * { margin: 0; padding: 0; box-sizing: border-box; }
 @page { size: A4; margin: 20mm 15mm; }
@@ -83,9 +94,24 @@ body { font-family: Arial, sans-serif; color: #1a1a1a; font-size: 13px; line-hei
 @media print { body { padding: 0; } }
 `;
 
-const InvoicePDF = ({ invoice, items, companyInfo }: { invoice: Invoice; items: InvoiceItem[]; companyInfo: CompanyInfo }) => {
+const InvoicePDF = ({
+  invoice,
+  items,
+  companyInfo,
+  website,
+  branding,
+}: {
+  invoice: Invoice;
+  items: InvoiceItem[];
+  companyInfo: CompanyInfo;
+  website: Website;
+  branding: Branding;
+}) => {
   const ref = useRef<HTMLDivElement>(null);
-
+const company =
+  typeof companyInfo === "string"
+    ? JSON.parse(companyInfo)
+    : companyInfo;
   const handlePrint = () => {
     const printWindow = window.open("", "_blank");
     if (!printWindow || !ref.current) return;
@@ -107,13 +133,13 @@ const InvoicePDF = ({ invoice, items, companyInfo }: { invoice: Invoice; items: 
         {/* Header: Company left, Invoice title right */}
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", paddingBottom: 16, borderBottom: "2px solid #2563eb", marginBottom: 20 }}>
           <div style={{ maxWidth: "55%" }}>
-            {companyInfo.logo && <img src={companyInfo.logo} alt="Logo" style={{ height: 48, marginBottom: 8 }} />}
-            <div style={{ fontSize: 20, fontWeight: 700, color: "#2563eb" }}>{companyInfo.company_name || "Your Company"}</div>
-            {companyInfo.address && <div style={{ fontSize: 11, color: "#666", lineHeight: 1.6, maxWidth: 280 }}>{companyInfo.address}</div>}
-            {companyInfo.mobile && <div style={{ fontSize: 11, color: "#666" }}>Phone: {companyInfo.mobile}</div>}
-            {companyInfo.email && <div style={{ fontSize: 11, color: "#666" }}>Email: {companyInfo.email}</div>}
-            {companyInfo.website && <div style={{ fontSize: 11, color: "#666" }}>Web: {companyInfo.website}</div>}
-            {(companyInfo.gst_number || invoice.company_gst) && (
+            {branding?.header_logo && <img src={branding?.header_logo} alt="Logo" style={{ height: 48, marginBottom: 8 }} />}
+            <div style={{ fontSize: 20, fontWeight: 700, color: "#2563eb" }}>{company?.company_name || "Your Company"}</div>
+            {website?.address && <div style={{ fontSize: 11, color: "#666", lineHeight: 1.6, maxWidth: 280 }}>{website?.address}</div>}
+            {company?.mobile && <div style={{ fontSize: 11, color: "#666" }}>Phone: {company?.mobile}</div>}
+            {company?.email && <div style={{ fontSize: 11, color: "#666" }}>Email: {company?.email}</div>}
+            {company?.website && <div style={{ fontSize: 11, color: "#666" }}>Web: {company?.website}</div>}
+            {(company?.gst_number || invoice.company_gst) && (
               <div style={{ fontSize: 11, color: "#334155", fontWeight: 600, marginTop: 2 }}>GSTIN: {companyInfo.gst_number || invoice.company_gst}</div>
             )}
           </div>
@@ -205,7 +231,7 @@ const InvoicePDF = ({ invoice, items, companyInfo }: { invoice: Invoice; items: 
 
         {/* Footer */}
         <div style={{ marginTop: 32, textAlign: "center", fontSize: 10, color: "#94a3b8", borderTop: "1px solid #e2e8f0", paddingTop: 14 }}>
-          {companyInfo.website && <div>{companyInfo.website}</div>}
+          {company.website && <div>{company.website}</div>}
           <div>Thank you for your business!</div>
         </div>
       </div>

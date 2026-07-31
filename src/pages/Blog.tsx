@@ -7,12 +7,11 @@ import SEOHead from "@/components/SEOHead";
 import PublicLayout from "@/components/PublicLayout";
 import axios from "axios";
 const Blog = () => {
-  const { data: posts = [] } = useQuery({
+  const { data: posts = [],isLoading } = useQuery({
     queryKey: ["public-posts"],
     queryFn: async () => {
       const { data } = await supabase.from("posts").select("*").eq("status", "published").order("created_at", { ascending: false });
       return data || [];
-
     //      const res = await axios.get(posts,
     //   {
     //     params:{
@@ -45,7 +44,17 @@ const Blog = () => {
 
       <section className="section-padding">
         <div className="container-wide mx-auto">
-          {posts.length === 0 ? (
+             {isLoading ? (
+      <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
+        {Array.from({ length: 6 }).map((_, index) => (
+          <div
+            key={index}
+            className="h-[380px] rounded-xl bg-muted animate-pulse"
+          />
+        ))}
+      </div>
+    ) : 
+          posts.length === 0 ? (
             <p className="text-center text-muted-foreground py-16">No blog posts yet.</p>
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
@@ -76,6 +85,7 @@ const Blog = () => {
               ))}
             </div>
           )}
+        
         </div>
       </section>
     </PublicLayout>

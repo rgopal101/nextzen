@@ -86,7 +86,6 @@ const App = () => (
 
               {/* Protected Admin Routes */}
               <Route path="/admin" element={<AdminRoute><AdminDashboard /></AdminRoute>} />
-
               <Route path="/admin/pages" element={<AdminRoute><AdminPages /></AdminRoute>} />
               <Route path="/admin/pages/add" element={<AdminRoute><PageForm /></AdminRoute>} />
               <Route path="/admin/pages/edit/:id" element={<AdminRoute><PageForm /></AdminRoute>} />

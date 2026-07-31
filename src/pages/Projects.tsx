@@ -6,7 +6,7 @@ import SEOHead from "@/components/SEOHead";
 import PublicLayout from "@/components/PublicLayout";
 import axios from "axios";
 const Projects = () => {
-  const { data: projects = [] } = useQuery({
+  const { data: projects = [],isLoading } = useQuery({
     queryKey: ["public-projects"],
     queryFn: async () => {
       const { data } = await supabase.from("projects").select("*").order("created_at", { ascending: false });
@@ -41,15 +41,42 @@ const Projects = () => {
 
       <section className="section-padding">
         <div className="container-wide mx-auto">
-          {projects.length === 0 ? (
+          {isLoading ? (
+  <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
+    {Array.from({ length: 6 }).map((_, index) => (
+      <div
+        key={index}
+        className="overflow-hidden rounded-xl border border-border bg-card animate-pulse"
+      >
+        {/* Image Skeleton */}
+        <div className="h-48 bg-muted" />
+
+        {/* Content Skeleton */}
+        <div className="space-y-3 p-6">
+          <div className="h-3 w-20 rounded bg-muted" />
+          <div className="h-5 w-3/4 rounded bg-muted" />
+          <div className="h-3 w-1/2 rounded bg-muted" />
+          <div className="h-3 w-full rounded bg-muted" />
+          <div className="h-3 w-5/6 rounded bg-muted" />
+          <div className="flex gap-2 pt-2">
+            <div className="h-6 w-16 rounded bg-muted" />
+            <div className="h-6 w-16 rounded bg-muted" />
+            <div className="h-6 w-16 rounded bg-muted" />
+          </div>
+        </div>
+      </div>
+    ))}
+  </div>
+) :
+          projects.length === 0 ? (
             <p className="text-center text-muted-foreground py-16">No projects yet.</p>
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
               {projects.map((project: any, i: number) => (
                 <motion.div key={project.id} initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ delay: i * 0.06 }} className="bg-card rounded-xl overflow-hidden card-hover border border-border group">
                   <div className="h-48 accent-gradient flex items-center justify-center">
-                    {project.images?.[0] ? (
-                      <img src={project.images[0]} alt={project.title} className="w-full h-full object-cover" />
+                    {project.images ? (
+                      <img src={project.images} alt={project.title} className="w-full h-full object-cover" />
                     ) : (
                       <ExternalLink size={32} className="text-accent-foreground opacity-50 group-hover:opacity-100 transition-opacity" />
                     )}
@@ -59,9 +86,9 @@ const Projects = () => {
                     <h3 className="font-display font-semibold text-lg mt-1 mb-1">{project.title}</h3>
                     {project.client_name && <p className="text-xs text-muted-foreground mb-3">Client: {project.client_name}</p>}
                     {project.description && <p className="text-sm text-muted-foreground leading-relaxed mb-4">{(project.description || "").replace(/<[^>]*>/g, "").substring(0, 150)}</p>}
-                    {project.tech_used?.length > 0 && (
+                    {project?.tech_used?.length > 0 && (
                       <div className="flex flex-wrap gap-1.5">
-                        {project.tech_used.map((t: string) => (
+                        {project?.tech_used?.map((t: string) => (
                           <span key={t} className="px-2 py-0.5 text-[10px] font-medium rounded bg-muted text-muted-foreground">{t}</span>
                         ))}
                       </div>

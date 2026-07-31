@@ -27,8 +27,8 @@ const FooterToggle = ({ title, children }: { title: string; children: React.Reac
 
 const Footer = () => {
   const { data: settings } = useSiteSettings();
-  const website = settings?.website || {};
-  const branding = settings?.branding || {};
+  const website = typeof settings?.website === "string" ?JSON.parse(settings?.website):settings?.website|| {};
+  const branding =typeof settings?.branding === "string"? JSON.parse(settings?.branding): settings?.branding || {};
   const { data: quickLinks = [] } = useMenuByLocation("footer-quick-links");
   const { data: serviceLinks = [] } = useMenuByLocation("footer-services");
 
