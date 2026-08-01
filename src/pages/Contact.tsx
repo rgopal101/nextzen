@@ -14,8 +14,7 @@ const Contact = () => {
   const { toast } = useToast();
   const [loading, setLoading] = useState(false);
   const { data: settings } = useSiteSettings();
-  const website = settings?.website || {};
-
+  const website = JSON.parse(settings?.website) || {};
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const form = e.currentTarget;
@@ -139,9 +138,9 @@ const Contact = () => {
 
             <div className="space-y-6">
               {[
-                { icon: MapPin, title: "Office Address", text: website.address || "Nextzen Softech, Digital Hub, India" },
-                { icon: Mail, title: "Email Us", text: website.email || "info@nextzensoftech.com" },
-                { icon: Phone, title: "Call Us", text: website.phone || "+91-000-000-0000" },
+                { icon: MapPin, title: "Office Address", text: website?.address || "Nextzen Softech, Digital Hub, India" },
+                { icon: Mail, title: "Email Us", text: website?.email || "info@nextzensoftech.com" },
+                { icon: Phone, title: "Call Us", text: website?.phone || "+91-000-000-0000" },
               ].map(({ icon: Icon, title, text }) => (
                 <div key={title} className="bg-card rounded-xl p-6 border border-border flex items-start gap-4">
                   <div className="w-10 h-10 rounded-lg accent-gradient flex items-center justify-center shrink-0">
