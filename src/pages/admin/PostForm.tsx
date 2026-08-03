@@ -1,6 +1,7 @@
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect, useMemo,useRef } from "react";
+import { useToast } from "@/hooks/use-toast";
 import { useNavigate, useParams } from "react-router-dom";
-import { Save, Send, X } from "lucide-react";
+import { Save, Send, X,Trash2,Upload } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -9,6 +10,7 @@ import { AdminBreadcrumb } from "@/components/AdminBreadcrumb";
 import { useAdminTable } from "@/hooks/use-admin-table";
 import ReactQuill from "react-quill-new";
 import "react-quill-new/dist/quill.snow.css";
+import { supabase } from "@/lib/api-client";
 
 interface Post { id: string; title: string; slug: string; content: string; featured_image: string | null; category: string | null; tags: string[]; seo_title: string | null; meta_description: string | null; status: string; created_at: string; updated_at: string; }
 
@@ -21,7 +23,11 @@ const PostForm = () => {
   const { data: posts, insert, update } = useAdminTable<Post>("posts", "updated_at", false);
   const [form, setForm] = useState({ title: "", slug: "", content: "", featured_image: "", category: "", tags: "", seo_title: "", meta_description: "", status: "draft" });
   const [saving, setSaving] = useState(false);
-
+ const [uploading, setUploading] = useState(false);
+  
+    const fileInputRef = useRef<HTMLInputElement>(null);
+  
+  const { toast } = useToast();
   useEffect(() => {
     if (isEdit && posts.length) {
       const post = posts.find(p => p.id === id);
@@ -30,6 +36,26 @@ const PostForm = () => {
 
     }
   }, [isEdit, id, posts]);
+  const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      setUploading(true);
+      try {
+        const ext = file.name.split(".").pop();
+        const fileName = `${Date.now()}-${Math.random().toString(36).substring(2)}.${ext}`;
+        const { error } = await supabase.storage.from("post").upload(fileName, file);
+        if (error) throw error;
+        const { data: urlData } = supabase.storage.from("post").getPublicUrl(fileName);
+        set("featured_image", urlData.publicUrl);
+        toast({ title: "Image uploaded successfully" });
+      } catch (err: any) {
+        toast({ title: "Upload failed", description: err.message, variant: "destructive" });
+      } finally {
+        setUploading(false);
+        if (fileInputRef.current) fileInputRef.current.value = "";
+      }
+    };
+    const removeImage = () => set("featured_image", "");
 
   const handleSave = async (status?: string) => {
     if (!form.title) return;
@@ -107,11 +133,28 @@ const PostForm = () => {
             <div><label className="text-xs text-muted-foreground mb-1 block">Category</label><Input value={form.category} onChange={e => set("category", e.target.value)} placeholder="e.g. Web Development" /></div>
             <div><label className="text-xs text-muted-foreground mb-1 block">Tags</label><Input value={form.tags} onChange={e => set("tags", e.target.value)} placeholder="tag1, tag2, tag3" /></div>
           </div>
-          <div className="bg-card rounded-xl border border-border p-6 space-y-4">
-            <h3 className="font-display font-semibold text-sm">Featured Image</h3>
-            <Input value={form.featured_image} onChange={e => set("featured_image", e.target.value)} placeholder="Image URL" />
-            {form.featured_image && <img src={form.featured_image} alt="" className="rounded-lg w-full h-32 object-cover" />}
-          </div>
+        
+               <div className="bg-card rounded-xl border border-border p-6 space-y-4">
+                               <h3 className="font-display font-semibold text-sm">Featured Image</h3>
+                               {form.featured_image ? (
+                                 <div className="relative group">
+                                   <img src={form.featured_image} alt="" className="rounded-lg w-full h-40 object-cover" />
+                                   <button onClick={removeImage} className="absolute top-2 right-2 w-8 h-8 rounded-full bg-destructive/90 text-destructive-foreground flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
+                                     <Trash2 size={14} />
+                                   </button>
+                                 </div>
+                               ) : (
+                                 <div
+                                   onClick={() => fileInputRef.current?.click()}
+                                   className="border-2 border-dashed border-border rounded-lg h-40 flex flex-col items-center justify-center gap-2 cursor-pointer hover:border-accent/50 hover:bg-accent/5 transition-colors"
+                                 >
+                                   <Upload size={24} className="text-muted-foreground" />
+                                   <span className="text-sm text-muted-foreground">{uploading ? "Uploading..." : "Click to upload image"}</span>
+                                 </div>
+                               )}
+                               <input ref={fileInputRef} type="file" accept="image/*" className="hidden" onChange={handleImageUpload} disabled={uploading} />
+                               <div><label className="text-xs text-muted-foreground mb-1 block">Or paste Image URL</label><Input value={form.featured_image} onChange={e => set("featured_image", e.target.value)} placeholder="https://..." /></div>
+                             </div>
           <div className="bg-card rounded-xl border border-border p-6 space-y-4">
             <h3 className="font-display font-semibold text-sm">SEO Settings</h3>
             <div><label className="text-xs text-muted-foreground mb-1 block">SEO Title</label><Input value={form.seo_title} onChange={e => set("seo_title", e.target.value)} placeholder="SEO title" /></div>

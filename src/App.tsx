@@ -27,6 +27,7 @@ import AdminPages from "./pages/admin/Pages";
 import PageForm from "./pages/admin/PageForm";
 import AdminPosts from "./pages/admin/Posts";
 import PostForm from "./pages/admin/PostForm";
+import UserForm from "./pages/admin/UserForm";
 import AdminServices from "./pages/admin/AdminServices";
 import ServiceForm from "./pages/admin/ServiceForm";
 import AdminProjects from "./pages/admin/AdminProjects";
@@ -108,6 +109,7 @@ const App = () => (
               <Route path="/admin/leads" element={<AdminRoute><AdminLeads /></AdminRoute>} />
               <Route path="/admin/menus" element={<AdminRoute><AdminMenus /></AdminRoute>} />
               <Route path="/admin/users" element={<AdminRoute><AdminUsers /></AdminRoute>} />
+              <Route path="/admin/users/add" element={<AdminRoute><UserForm /></AdminRoute>} />
               <Route path="/admin/activity" element={<AdminRoute><AdminActivityLogs /></AdminRoute>} />
               <Route path="/admin/backup" element={<AdminRoute><AdminBackup /></AdminRoute>} />
               <Route path="/admin/settings" element={<AdminRoute><AdminSettings /></AdminRoute>} />
