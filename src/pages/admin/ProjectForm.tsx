@@ -12,14 +12,14 @@ import "react-quill-new/dist/quill.snow.css";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/lib/api-client";
 
-interface Project { id: string; title: string; client_name: string | null; description: string;images:string| null; tech_used: string[]; project_url: string | null; category: string | null; completion_date: string | null; status: string; created_at: string; updated_at: string; }
+interface Project { id: string; title: string; client_name: string | null; description: string;image:string| null; tech_used: string[]; project_url: string | null; category: string | null; completion_date: string | null; status: string; created_at: string; updated_at: string; }
 
 const ProjectForm = () => {
   const { id } = useParams();
   const navigate = useNavigate();
   const isEdit = Boolean(id);
   const { data: projects, insert, update } = useAdminTable<Project>("projects", "created_at", false);
-  const [form, setForm] = useState({ title: "", client_name: "", description: "", tech_used: "",images:"", project_url: "", category: "Web Development", completion_date: "", status: "in_progress" });
+  const [form, setForm] = useState({ title: "", client_name: "", description: "", tech_used: "",image:"", project_url: "", category: "Web Development", completion_date: "", status: "in_progress" });
   const [saving, setSaving] = useState(false);
     const [uploading, setUploading] = useState(false);
   
@@ -30,7 +30,7 @@ const ProjectForm = () => {
   useEffect(() => {
     if (isEdit && projects.length) {
       const proj = projects.find(p => p.id === id);
-      if (proj) setForm({ title: proj.title, client_name: proj.client_name || "", description: proj.description || "",images: proj.images||"", tech_used: (proj.tech_used || []).join(", "), project_url: proj.project_url || "", category: proj.category || "Web Development", completion_date: proj.completion_date || "", status: proj.status });
+      if (proj) setForm({ title: proj.title, client_name: proj.client_name || "", description: proj.description || "",image: proj.image||"", tech_used: (proj.tech_used || []).join(", "), project_url: proj.project_url || "", category: proj.category || "Web Development", completion_date: proj.completion_date || "", status: proj.status });
     }
   }, [isEdit, id, projects]);
 
@@ -39,10 +39,10 @@ const ProjectForm = () => {
     setSaving(true);
     const payload = { ...form, tech_used: form.tech_used.split(",").map(t => t.trim()).filter(Boolean), ...(status ? { status } : {}) };
    console.log(payload)
-   if (form.images.trim()) {
-  payload.images = form.images.trim();
+   if (form.image.trim()) {
+  payload.image = form.image.trim();
 } else {
-  delete payload.images;
+  delete payload.image;
 }
     try {
       if (isEdit && id) { await update({ id, ...payload }); }
@@ -75,7 +75,7 @@ const ProjectForm = () => {
       const { error } = await supabase.storage.from("projects").upload(fileName, file);
       if (error) throw error;
       const { data: urlData } = supabase.storage.from("projects").getPublicUrl(fileName);
-      set("images", urlData.publicUrl);
+      set("image", urlData.publicUrl);
       toast({ title: "Image uploaded successfully" });
     } catch (err: any) {
       toast({ title: "Upload failed", description: err.message, variant: "destructive" });
@@ -84,7 +84,7 @@ const ProjectForm = () => {
       if (fileInputRef.current) fileInputRef.current.value = "";
     }
   };
-    const removeImage = () => set("images", "");
+    const removeImage = () => set("image", "");
 
   return (
     <AdminLayout>
@@ -132,9 +132,9 @@ const ProjectForm = () => {
           </div>
             <div className="bg-card rounded-xl border border-border p-6 space-y-4">
                      <h3 className="font-display font-semibold text-sm">Featured Image</h3>
-                     {form.images ? (
+                     {form.image ? (
                        <div className="relative group">
-                         <img src={form.images} alt="" className="rounded-lg w-full h-40 object-cover" />
+                         <img src={form.image} alt="" className="rounded-lg w-full h-40 object-cover" />
                          <button onClick={removeImage} className="absolute top-2 right-2 w-8 h-8 rounded-full bg-destructive/90 text-destructive-foreground flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
                            <Trash2 size={14} />
                          </button>
@@ -149,7 +149,7 @@ const ProjectForm = () => {
                        </div>
                      )}
                      <input ref={fileInputRef} type="file" accept="image/*" className="hidden" onChange={handleImageUpload} disabled={uploading} />
-                     <div><label className="text-xs text-muted-foreground mb-1 block">Or paste Image URL</label><Input value={form.images} onChange={e => set("images", e.target.value)} placeholder="https://..." /></div>
+                     <div><label className="text-xs text-muted-foreground mb-1 block">Or paste Image URL</label><Input value={form.image} onChange={e => set("image", e.target.value)} placeholder="https://..." /></div>
                    </div>
 
           <div className="bg-card rounded-xl border border-border p-6 space-y-4">

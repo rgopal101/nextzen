@@ -75,8 +75,8 @@ const Projects = () => {
               {projects.map((project: any, i: number) => (
                 <motion.div key={project.id} initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ delay: i * 0.06 }} className="bg-card rounded-xl overflow-hidden card-hover border border-border group">
                   <div className="h-48 accent-gradient flex items-center justify-center">
-                    {project.images ? (
-                      <img src={project.images} alt={project.title} className="w-full h-full object-cover" />
+                    {project.image ? (
+                      <img src={project.image} alt={project.title} className="w-full h-full object-cover" />
                     ) : (
                       <ExternalLink size={32} className="text-accent-foreground opacity-50 group-hover:opacity-100 transition-opacity" />
                     )}

@@ -13,7 +13,7 @@ interface User {
   name: string;
   email: string;
   role: string;
-  status: string;
+  password:string
 }
 
 const UserForm = () => {
@@ -21,17 +21,17 @@ const UserForm = () => {
   const navigate = useNavigate();
   const isEdit = Boolean(id);
 
-//   const { data: users, insert, update } = useAdminTable<User>(
-//     "users",
-//     "created_at",
-//     false
-//   );
+  const { data: users, insert, update,isLoading, } = useAdminTable<User>(
+    "users",
+    "created_at",
+    false
+  );
 
   const [form, setForm] = useState({
-    name: "",
+    full_name: "",
     email: "",
+    password:"",
     role: "user",
-    status: "active",
   });
 
   const [saving, setSaving] = useState(false);
@@ -54,10 +54,10 @@ useEffect(() => {
 
       if (response.ok) {
         setForm({
-          name: data.name || "",
+          full_name: data.name || "",
           email: data.email || "",
+          password:data.password_hash,
           role: data.role || "user",
-          status: data.status || "active",
         });
       }
     } catch (err) {
@@ -76,44 +76,82 @@ useEffect(() => {
   };
 
  const handleSave = async () => {
-  if (!form.name.trim()) return;
+  if (!form.full_name.trim()) return;
   if (!form.email.trim()) return;
 
   setSaving(true);
+  //  if (isEdit) {
+  //     await update({ id: id, ...form });
+  //   } else {
+  //     await insert(form);
+  //   }
+ try {
+    if (isEdit) {
+      await update({
+        id: id!,
+        name: form.full_name.trim(),
+        email: form.email.trim().toLowerCase(),
+      });
+    } else {
+      const { data, error } = await supabase.functions.invoke(
+        "create-user",
+        {
+          body: {
+            full_name: form.full_name.trim(),
+            email: form.email.trim().toLowerCase(),
+            password: form.password,
+            role: form.role,
+          },
+        }
+      );
 
-  try {
-    const response = await fetch(
-      `${endpoints.users}`,
-      {
-        method: isEdit ? "PUT" : "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${localStorage.getItem("token")}`,
-        },
-        body: JSON.stringify(
-          isEdit
-            ? {
-                id,
-                ...form,
-              }
-            : form
-        ),
+      if (error) {
+        throw new Error(error.message);
       }
-    );
-
-    const data = await response.json();
-
-    if (!response.ok) {
-      throw new Error(data.message || "Something went wrong");
     }
 
     navigate("/admin/users");
+
   } catch (err: any) {
     console.error(err);
-    alert(err.message);
+    alert(err.message || "Something went wrong");
   } finally {
     setSaving(false);
   }
+  // try {
+  //   const response = await fetch(
+  //     `${endpoints.users}`,
+  //     {
+  //       method: isEdit ? "PUT" : "POST",
+  //       headers: {
+  //         "Content-Type": "application/json",
+  //         Authorization: `Bearer ${localStorage.getItem("token")}`,
+  //       },
+  //       body: JSON.stringify(
+  //         isEdit
+  //           ? {
+  //               id,
+  //               ...form,
+
+  //             }
+  //           : form
+  //       ),
+  //     }
+  //   );
+
+  //   const data = await response.json();
+
+  //   if (!response.ok) {
+  //     throw new Error(data.message || "Something went wrong");
+  //   }
+
+  //   navigate("/admin/users");
+  // } catch (err: any) {
+  //   console.error(err);
+  //   alert(err.message);
+  // } finally {
+  //   setSaving(false);
+  // }
 };
 
   return (
@@ -164,8 +202,8 @@ useEffect(() => {
           Name *
         </label>
         <Input
-          value={form.name}
-          onChange={(e) => set("name", e.target.value)}
+          value={form.full_name}
+          onChange={(e) => set("full_name", e.target.value)}
           placeholder="Enter Name"
         />
       </div>
@@ -182,7 +220,17 @@ useEffect(() => {
           placeholder="Enter Email"
         />
       </div>
-
+  <div>
+        <label className="text-sm font-medium mb-2 block">
+          Password *
+        </label>
+        <Input
+          type="password"
+          value={form.password}
+          onChange={(e) => set("password", e.target.value)}
+          placeholder="Enter Password"
+        />
+      </div>
       {/* Role */}
       <div>
         <label className="text-sm font-medium mb-2 block">
@@ -200,19 +248,19 @@ useEffect(() => {
       </div>
 
       {/* Status */}
-      <div>
+      {/* <div>
         <label className="text-sm font-medium mb-2 block">
           Status
-        </label>
-        <select
+        </label> */}
+        {/* <select
           className="w-full h-10 rounded-md border border-input bg-background px-3 text-sm"
           value={form.status}
           onChange={(e) => set("status", e.target.value)}
         >
           <option value="active">Active</option>
           <option value="inactive">Inactive</option>
-        </select>
-      </div>
+        </select> */}
+      {/* </div> */}
 
     </div>
   </div>
