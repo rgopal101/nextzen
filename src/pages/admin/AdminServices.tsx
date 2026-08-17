@@ -13,6 +13,14 @@ const AdminServices = () => {
   const { data: services, isLoading, remove } = useAdminTable<Service>("services", "sort_order", true);
   const [search, setSearch] = useState("");
   const filtered = services.filter(s => s.title.toLowerCase().includes(search.toLowerCase()));
+  const stripHtml = (html: string) => {
+  const div = document.createElement("div");
+  div.innerHTML = html;
+
+  return div.textContent
+    ?.replace(/\s+/g, " ")
+    .trim() || "";
+};
 
   return (
     <AdminLayout>
@@ -40,7 +48,9 @@ const AdminServices = () => {
                 : filtered.map((s) => (
                   <tr key={s.id} className="border-b border-border last:border-0 hover:bg-muted/30 transition-colors">
                     <td className="p-4 text-sm font-medium">{s.title}</td>
-                    <td className="p-4 text-sm text-muted-foreground max-w-xs truncate">{s.description}</td>
+                    <td className="p-4 text-sm text-muted-foreground max-w-xs truncate"
+                     dangerouslySetInnerHTML={{ __html: s.description || "" }}
+></td>
                     <td className="p-4"><span className={`text-xs px-2 py-1 rounded-full font-medium ${s.status === "active" ? "bg-green-100 text-green-700" : "bg-yellow-100 text-yellow-700"}`}>{s.status}</span></td>
                     <td className="p-4 text-sm text-muted-foreground">{new Date(s.updated_at).toLocaleDateString()}</td>
                     <td className="p-4"><div className="flex gap-1">

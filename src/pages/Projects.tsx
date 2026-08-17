@@ -85,7 +85,24 @@ const Projects = () => {
                     {project.category && <span className="text-xs font-medium text-accent uppercase">{project.category}</span>}
                     <h3 className="font-display font-semibold text-lg mt-1 mb-1">{project.title}</h3>
                     {project.client_name && <p className="text-xs text-muted-foreground mb-3">Client: {project.client_name}</p>}
-                    {project.description && <p className="text-sm text-muted-foreground leading-relaxed mb-4">{(project.description || "").replace(/<[^>]*>/g, "").substring(0, 150)}</p>}
+{project.description && (
+  <div
+    className="
+      text-sm text-muted-foreground leading-relaxed mb-4
+      [&_p]:mb-2
+      [&_h1]:text-lg [&_h1]:font-semibold [&_h1]:mb-2
+      [&_h2]:text-lg [&_h2]:font-semibold [&_h2]:mb-2
+      [&_h3]:text-base [&_h3]:font-semibold [&_h3]:mb-2
+      [&_ul]:list-disc [&_ul]:pl-5 [&_ul]:mb-2
+      [&_ol]:list-decimal [&_ol]:pl-5 [&_ol]:mb-2
+      [&_li]:mb-1
+      break-words
+    "
+    dangerouslySetInnerHTML={{
+      __html: project.description,
+    }}
+  />
+)}
                     {project?.tech_used?.length > 0 && (
                       <div className="flex flex-wrap gap-1.5">
                         {project?.tech_used?.map((t: string) => (

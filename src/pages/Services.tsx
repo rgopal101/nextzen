@@ -18,7 +18,6 @@ const Services = () => {
     },
   });
 
-  const stripHtml = (html: string) => html.replace(/<[^>]*>/g, "").replace(/\s+/g, " ").trim();
 
   return (
     <PublicLayout>
@@ -64,7 +63,6 @@ const Services = () => {
               {services.map((service: any, i: number) => {
                 const IconComp = iconMap[service.icon] || Globe;
                 const isEven = i % 2 === 1;
-                const plainDesc = stripHtml(service.description || "");
 
                 return (
                   <motion.div
@@ -107,9 +105,12 @@ const Services = () => {
                         Service {String(i + 1).padStart(2, "0")}
                       </span>
                       <h2 className="font-display text-2xl md:text-3xl font-bold mt-2 mb-4">{service.title}</h2>
-                      <p className="text-muted-foreground leading-relaxed mb-6">
-                        {plainDesc.length > 250 ? plainDesc.substring(0, 250) + "..." : plainDesc}
-                      </p>
+                  <div
+  className="prose prose-sm max-w-none text-muted-foreground mb-6 line-clamp-5"
+  dangerouslySetInnerHTML={{
+    __html: service.description || "",
+  }}
+/>
 
                       {/* Feature highlights from description */}
                       <div className="grid grid-cols-2 gap-2 mb-6">
