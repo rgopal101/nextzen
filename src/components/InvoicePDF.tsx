@@ -7,7 +7,7 @@ interface InvoiceItem {
 }
 
 interface Invoice {
-  invoice_number: string; client_name: string; client_email?: string | null;
+  quotation_no: string; client_name: string; client_email?: string | null;
   client_phone?: string | null; client_gst?: string | null; company_gst?: string | null;
   subtotal: number; tax: number; total: number; gst_percent: number;
   invoice_date?: string | null; due_date?: string | null; notes?: string | null; status: string;
@@ -115,7 +115,7 @@ const company =
   const handlePrint = () => {
     const printWindow = window.open("", "_blank");
     if (!printWindow || !ref.current) return;
-    printWindow.document.write(`<!DOCTYPE html><html><head><title>Invoice ${invoice.invoice_number}</title><style>${printStyles}</style></head><body><div class="invoice-wrap">${ref.current.innerHTML}</div></body></html>`);
+    printWindow.document.write(`<!DOCTYPE html><html><head><title>Invoice ${invoice.quotation_no}</title><style>${printStyles}</style></head><body><div class="invoice-wrap">${ref.current.innerHTML}</div></body></html>`);
     printWindow.document.close();
     printWindow.print();
   };
@@ -145,7 +145,7 @@ const company =
           </div>
           <div style={{ textAlign: "right" }}>
             <div style={{ fontSize: 26, fontWeight: 800, color: "#2563eb", letterSpacing: 1 }}>INVOICE</div>
-            <div style={{ fontSize: 12, color: "#666", marginTop: 2 }}>{invoice.invoice_number}</div>
+            <div style={{ fontSize: 12, color: "#666", marginTop: 2 }}>{invoice.quotation_no}</div>
             <div style={{ marginTop: 6 }}>
               <span style={{
                 display: "inline-block", padding: "3px 12px", borderRadius: 12, fontSize: 10, fontWeight: 700, textTransform: "uppercase" as const, letterSpacing: 0.5,
@@ -166,7 +166,7 @@ const company =
         <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 20, background: "#f8fafc", border: "1px solid #e2e8f0", borderRadius: 6, padding: "14px 18px" }}>
           <div>
             <div style={{ fontSize: 10, textTransform: "uppercase" as const, letterSpacing: 0.8, color: "#94a3b8", fontWeight: 600, marginBottom: 3 }}>Invoice Number</div>
-            <div style={{ fontWeight: 600, color: "#1e293b" }}>{invoice.invoice_number}</div>
+            <div style={{ fontWeight: 600, color: "#1e293b" }}>{invoice.quotation_no}</div>
           </div>
           <div style={{ textAlign: "center" }}>
             <div style={{ fontSize: 10, textTransform: "uppercase" as const, letterSpacing: 0.8, color: "#94a3b8", fontWeight: 600, marginBottom: 3 }}>Invoice Date</div>

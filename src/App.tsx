@@ -50,6 +50,7 @@ import PageDetails from "./pages/PageDetails";
 import NotFound from "./pages/NotFound";
 import ChatbotWidget from "./components/ChatbotWidget";
 import DynamicFavicon from "./components/DynamicFavicon";
+import AdminQuotation from "./pages/admin/Quotation";
 
 const queryClient = new QueryClient();
 
@@ -115,6 +116,7 @@ const App = () => (
               <Route path="/admin/settings" element={<AdminRoute><AdminSettings /></AdminRoute>} />
               <Route path="/admin/invoices" element={<AdminRoute><AdminInvoices /></AdminRoute>} />
               <Route path="/admin/clients" element={<AdminRoute><AdminClients /></AdminRoute>} />
+              <Route path="/admin/quotation" element={<AdminRoute><AdminQuotation /></AdminRoute>} />
               <Route path="/admin/live-chat" element={<AdminRoute><AdminLiveChat /></AdminRoute>} />
               <Route path="/admin/chatbot" element={<AdminRoute><AdminChatbot /></AdminRoute>} />
               <Route path="/admin/email-templates" element={<AdminRoute><AdminEmailTemplates /></AdminRoute>} />

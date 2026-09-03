@@ -82,6 +82,12 @@ const menuItems: MenuItem[] = [
       { title: "Invoice List", url: "/admin/invoices", icon: List },
     ],
   },
+   {
+    title: "Quotation", url: "/admin/quotation", icon: Receipt,
+    children: [
+      { title: "Quotation List", url: "/admin/quotation", icon: List },
+    ],
+  },
   { title: "Live Chat", url: "/admin/live-chat", icon: MessagesSquare },
   { title: "AI Chatbot", url: "/admin/chatbot", icon: Bot },
   { title: "Email Templates", url: "/admin/email-templates", icon: Mail },
