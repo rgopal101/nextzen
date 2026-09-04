@@ -179,7 +179,6 @@ const printStyles = `
 
     width: 210mm;
     min-height: 297mm;
-
     padding:
       15mm
       16mm
@@ -1592,13 +1591,8 @@ const termRows =
                         {formatCurrency(
                           item.fee
                         )}
-
-                      
-
                       </td>
-
                     </tr>
-
                   )
                 )
 
