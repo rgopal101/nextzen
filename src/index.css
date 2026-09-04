@@ -98,7 +98,15 @@
     font-family: 'Space Grotesk', sans-serif;
   }
 }
-
+.quotation-page {
+  width: 210mm;
+  min-height: 297mm;
+  padding: 15mm 16mm 17mm 16mm;
+  margin: 0 auto;
+}
+/* .no-print {
+  display: none !important;
+} */
 @layer components {
   .hero-gradient {
     background: var(--hero-gradient);

@@ -17,6 +17,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+
 import defaultLogo from "@/assets/logo.png";
 
 import AdminLayout from "@/components/AdminLayout";
@@ -26,6 +27,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
 import QuotationPDF from "@/components/QuotationPDF";
 import { useSiteSettings } from "@/hooks/use-site-settings";
+
 /* =========================================================
    TYPES
 ========================================================= */
@@ -40,48 +42,40 @@ interface Quotation {
   project_name: string | null;
 
   /* OPTION 1 */
-
   option1_name: string | null;
   option1_technology: string | null;
   option1_scope: string | null;
   option1_cost: string | number | null;
 
   /* OPTION 2 */
-
   option2_name: string | null;
   option2_technology: string | null;
   option2_scope: string | null;
   option2_cost: string | number | null;
 
   /* MAINTENANCE 1 */
-
   maintenance1_name: string | null;
   maintenance1_description: string | null;
   maintenance1_fee: string | number | null;
 
   /* MAINTENANCE 2 */
-
   maintenance2_name: string | null;
   maintenance2_description: string | null;
   maintenance2_fee: string | number | null;
 
   /* STAGE 1 */
-
   stage1_payment: string | number | null;
   stage1_milestone: string | null;
 
   /* STAGE 2 */
-
   stage2_payment: string | number | null;
   stage2_milestone: string | null;
 
   /* STAGE 3 */
-
   stage3_payment: string | number | null;
   stage3_milestone: string | null;
 
   /* TERMS */
-
   term1: string | null;
   term2: string | null;
   term3: string | null;
@@ -97,11 +91,21 @@ interface Quotation {
 /* =========================================================
    FORM TYPES
 ========================================================= */
+
 interface Client {
-  id: string; name: string; company_name: string | null; gst_number: string | null;
-  email: string | null; mobile: string | null; address: string | null;
-  city: string | null; state: string | null; country: string | null; pincode: string | null;
+  id: string;
+  name: string;
+  company_name: string | null;
+  gst_number: string | null;
+  email: string | null;
+  mobile: string | null;
+  address: string | null;
+  city: string | null;
+  state: string | null;
+  country: string | null;
+  pincode: string | null;
 }
+
 interface QuotationOption {
   option_name: string;
   technology: string;
@@ -153,10 +157,6 @@ const emptyPaymentMilestone: PaymentMilestone = {
   milestone: "",
 };
 
-const emptyTerm: QuotationTerm = {
-  term: "",
-};
-
 /* =========================================================
    TODAY
 ========================================================= */
@@ -183,7 +183,6 @@ const emptyQuotation: QuotationForm = {
 const AdminQuotation = () => {
   /* =======================================================
      FETCH QUOTATIONS
-     ONLY tbl_quotations
   ======================================================= */
 
   const {
@@ -194,44 +193,67 @@ const AdminQuotation = () => {
     "created_at",
     false
   );
- const { data: settings } = useSiteSettings();
-const website =
-  typeof settings?.website === "string"
-    ? JSON.parse(settings.website)
-    : settings?.website || {};
-const branding =
-  typeof settings?.branding === "string"
-    ? JSON.parse(settings.branding)
-    : settings?.branding || {};
 
-  const headerLogo = branding?.header_logo || defaultLogo;
+  /* =======================================================
+     SITE SETTINGS
+  ======================================================= */
+
+  const { data: settings } = useSiteSettings();
+
+  const website =
+    typeof settings?.website === "string"
+      ? JSON.parse(settings.website)
+      : settings?.website || {};
+
+  const branding =
+    typeof settings?.branding === "string"
+      ? JSON.parse(settings.branding)
+      : settings?.branding || {};
+
+  const headerLogo =
+    branding?.header_logo || defaultLogo;
+
+  /* =======================================================
+     CLIENTS
+  ======================================================= */
+
   const { data: clients = [] } = useQuery({
     queryKey: ["clients"],
     queryFn: async () => {
-      // const { data, error } = await (supabase as any).from("clients").select("*").order("name");
-      // if (error) throw error;
-      // return data as Client[];
+      const { data, error } = await (supabase as any)
+        .from("clients")
+        .select("*")
+        .order("name", {
+          ascending: true,
+        });
 
-      const { data, error } = await (supabase as any).from("clients").select("*").order("name", { ascending: true });
-      if (error) throw new Error(error.message);
+      if (error) {
+        throw new Error(error.message);
+      }
+
       return data as Client[];
-
     },
   });
+
+  /* =======================================================
+     COMPANY INFO
+  ======================================================= */
 
   const { data: companyInfo = {} } = useQuery({
     queryKey: ["site-settings-company"],
     queryFn: async () => {
-      const { data } = await supabase.from("site_settings").select("*").eq("key", "company_info").maybeSingle();
-      return (data?.value as any) || {};
+      const { data } = await supabase
+        .from("site_settings")
+        .select("*")
+        .eq("key", "company_info")
+        .maybeSingle();
 
-//        const res = await axios.get(
-//    `${site_setting}/company_info`
-//  );
-
-//  return res.data?.data.value;
+      return (
+        (data?.value as any) || {}
+      );
     },
   });
+
   /* =======================================================
      HOOKS
   ======================================================= */
@@ -243,8 +265,11 @@ const branding =
      DIALOG
   ======================================================= */
 
-  const [open, setOpen] = useState(false);
-  const [viewOpen, setViewOpen] = useState(false);
+  const [open, setOpen] =
+    useState(false);
+
+  const [viewOpen, setViewOpen] =
+    useState(false);
 
   /* =======================================================
      EDIT
@@ -264,7 +289,8 @@ const branding =
      SEARCH
   ======================================================= */
 
-  const [search, setSearch] = useState("");
+  const [search, setSearch] =
+    useState("");
 
   /* =======================================================
      MAIN FORM
@@ -277,7 +303,7 @@ const branding =
 
   /* =======================================================
      OPTIONS
-     Maximum 2 because DB has option1 and option2
+     Maximum 2
   ======================================================= */
 
   const [options, setOptions] =
@@ -312,16 +338,19 @@ const branding =
     ]);
 
   /* =======================================================
-     TERMS
-     Maximum 8
+     TERMS & NOTES
+
+     ONE TEXTAREA
+
+     Each line becomes:
+     line 1 -> term1
+     line 2 -> term2
+     ...
+     line 8 -> term8
   ======================================================= */
 
-  const [terms, setTerms] =
-    useState<QuotationTerm[]>([
-      {
-        ...emptyTerm,
-      },
-    ]);
+  const [termsText, setTermsText] =
+    useState("");
 
   /* =======================================================
      VIEW DATA
@@ -402,13 +431,13 @@ const branding =
 
   /* =======================================================
      ADD OPTION
-     DB supports option1 + option2 only
   ======================================================= */
 
   const addOption = () => {
     if (options.length >= 2) {
       toast({
-        title: "Maximum 2 options allowed",
+        title:
+          "Maximum 2 options allowed",
         description:
           "Your tbl_quotations table has Option 1 and Option 2.",
         variant: "destructive",
@@ -429,7 +458,9 @@ const branding =
      REMOVE OPTION
   ======================================================= */
 
-  const removeOption = (index: number) => {
+  const removeOption = (
+    index: number
+  ) => {
     setOptions((prev) => {
       if (prev.length === 1) {
         return prev;
@@ -469,7 +500,8 @@ const branding =
   const addMaintenance = () => {
     if (maintenance.length >= 2) {
       toast({
-        title: "Maximum 2 maintenance options allowed",
+        title:
+          "Maximum 2 maintenance options allowed",
         description:
           "Your tbl_quotations table has Maintenance 1 and Maintenance 2.",
         variant: "destructive",
@@ -532,7 +564,8 @@ const branding =
   const addPaymentMilestone = () => {
     if (paymentMilestones.length >= 3) {
       toast({
-        title: "Maximum 3 payment stages allowed",
+        title:
+          "Maximum 3 payment stages allowed",
         description:
           "Your tbl_quotations table has Stage 1, Stage 2 and Stage 3.",
         variant: "destructive",
@@ -557,68 +590,6 @@ const branding =
     index: number
   ) => {
     setPaymentMilestones((prev) => {
-      if (prev.length === 1) {
-        return prev;
-      }
-
-      return prev.filter(
-        (_, i) => i !== index
-      );
-    });
-  };
-
-  /* =======================================================
-     TERM CHANGE
-  ======================================================= */
-
-  const updateTerm = (
-    index: number,
-    value: string
-  ) => {
-    setTerms((prev) => {
-      const updated = [...prev];
-
-      updated[index] = {
-        ...updated[index],
-        term: value,
-      };
-
-      return updated;
-    });
-  };
-
-  /* =======================================================
-     ADD TERM
-  ======================================================= */
-
-  const addTerm = () => {
-    if (terms.length >= 8) {
-      toast({
-        title: "Maximum 8 terms allowed",
-        description:
-          "Your tbl_quotations table supports term1 to term8.",
-        variant: "destructive",
-      });
-
-      return;
-    }
-
-    setTerms((prev) => [
-      ...prev,
-      {
-        ...emptyTerm,
-      },
-    ]);
-  };
-
-  /* =======================================================
-     REMOVE TERM
-  ======================================================= */
-
-  const removeTerm = (
-    index: number
-  ) => {
-    setTerms((prev) => {
       if (prev.length === 1) {
         return prev;
       }
@@ -659,11 +630,8 @@ const branding =
       },
     ]);
 
-    setTerms([
-      {
-        ...emptyTerm,
-      },
-    ]);
+    /* RESET TERMS */
+    setTermsText("");
   };
 
   /* =======================================================
@@ -682,21 +650,24 @@ const branding =
   const generateQuotationNumber = () => {
     let maxNumber = 0;
 
-    quotations.forEach((quotation) => {
-      const value =
-        quotation.quotation_no || "";
+    quotations.forEach(
+      (quotation) => {
+        const value =
+          quotation.quotation_no || "";
 
-      const match =
-        value.match(/QT-(\d+)/i);
+        const match =
+          value.match(/QT-(\d+)/i);
 
-      if (match) {
-        const number = Number(match[1]);
+        if (match) {
+          const number =
+            Number(match[1]);
 
-        if (number > maxNumber) {
-          maxNumber = number;
+          if (number > maxNumber) {
+            maxNumber = number;
+          }
         }
       }
-    });
+    );
 
     return `QT-${String(
       maxNumber + 1
@@ -705,8 +676,6 @@ const branding =
 
   /* =======================================================
      SAVE QUOTATION
-     ONE API
-     ONE TABLE
   ======================================================= */
 
   const handleSave = async () => {
@@ -716,7 +685,8 @@ const branding =
 
     if (!form.client_name.trim()) {
       toast({
-        title: "Client name is required",
+        title:
+          "Client name is required",
         variant: "destructive",
       });
 
@@ -725,7 +695,8 @@ const branding =
 
     if (!form.project_name.trim()) {
       toast({
-        title: "Project name is required",
+        title:
+          "Project name is required",
         variant: "destructive",
       });
 
@@ -789,6 +760,30 @@ const branding =
 
       const stage3 =
         paymentMilestones[2];
+
+      /* ===================================================
+         TERMS
+
+         Convert textarea lines into term1-term8.
+
+         Example:
+
+         line 1 -> term1
+         line 2 -> term2
+         line 3 -> term3
+         ...
+         line 8 -> term8
+      =================================================== */
+
+      const termValues = termsText
+        .split(/\r?\n/)
+        .map((term) =>
+          term
+            .trim()
+            .replace(/^\d+\.\s*/, "")
+        )
+        .filter(Boolean)
+        .slice(0, 8);
 
       /* ===================================================
          ONE DATABASE ROW
@@ -905,36 +900,28 @@ const branding =
         /* ================= TERMS ================= */
 
         term1:
-          terms[0]?.term?.trim() ||
-          null,
+          termValues[0] || null,
 
         term2:
-          terms[1]?.term?.trim() ||
-          null,
+          termValues[1] || null,
 
         term3:
-          terms[2]?.term?.trim() ||
-          null,
+          termValues[2] || null,
 
         term4:
-          terms[3]?.term?.trim() ||
-          null,
+          termValues[3] || null,
 
         term5:
-          terms[4]?.term?.trim() ||
-          null,
+          termValues[4] || null,
 
         term6:
-          terms[5]?.term?.trim() ||
-          null,
+          termValues[5] || null,
 
         term7:
-          terms[6]?.term?.trim() ||
-          null,
+          termValues[6] || null,
 
         term8:
-          terms[7]?.term?.trim() ||
-          null,
+          termValues[7] || null,
       };
 
       console.log(
@@ -1038,7 +1025,6 @@ const branding =
 
   /* =======================================================
      EDIT QUOTATION
-     NO SECOND API
   ======================================================= */
 
   const handleEdit = (
@@ -1075,7 +1061,8 @@ const branding =
          OPTIONS
       =================================================== */
 
-      const loadedOptions: QuotationOption[] = [];
+      const loadedOptions: QuotationOption[] =
+        [];
 
       /* OPTION 1 */
 
@@ -1313,11 +1300,16 @@ const branding =
       );
 
       /* ===================================================
-         TERMS
-      =================================================== */
+         TERMS & NOTES
 
-      const loadedTerms: QuotationTerm[] =
-        [];
+         DB:
+         term1
+         term2
+         ...
+         term8
+
+         Convert back into ONE textarea.
+      =================================================== */
 
       const quotationTerms = [
         quotation.term1,
@@ -1328,26 +1320,16 @@ const branding =
         quotation.term6,
         quotation.term7,
         quotation.term8,
-      ];
-
-      quotationTerms.forEach(
-        (term) => {
-          if (term) {
-            loadedTerms.push({
-              term,
-            });
-          }
-        }
+      ].filter(
+        (
+          term
+        ): term is string =>
+          !!term &&
+          term.trim() !== ""
       );
 
-      setTerms(
-        loadedTerms.length > 0
-          ? loadedTerms
-          : [
-              {
-                ...emptyTerm,
-              },
-            ]
+      setTermsText(
+        quotationTerms.join("\n")
       );
 
       /* ===================================================
@@ -1378,7 +1360,6 @@ const branding =
 
   /* =======================================================
      VIEW QUOTATION
-     DATA ALREADY COMES FROM SAME TABLE
   ======================================================= */
 
   const handleView = (
@@ -1392,7 +1373,11 @@ const branding =
        OPTIONS
     =================================================== */
 
-    const loadedOptions: QuotationOption[] = [];
+    const loadedOptions: QuotationOption[] =
+      [];
+
+    /* OPTION 1 */
+
     if (
       quotation.option1_name ||
       quotation.option1_technology ||
@@ -1423,6 +1408,8 @@ const branding =
             : "",
       });
     }
+
+    /* OPTION 2 */
 
     if (
       quotation.option2_name ||
@@ -1466,6 +1453,8 @@ const branding =
     const loadedMaintenance: QuotationMaintenance[] =
       [];
 
+    /* MAINTENANCE 1 */
+
     if (
       quotation.maintenance1_name ||
       quotation.maintenance1_description ||
@@ -1491,6 +1480,8 @@ const branding =
             : "",
       });
     }
+
+    /* MAINTENANCE 2 */
 
     if (
       quotation.maintenance2_name ||
@@ -1529,6 +1520,8 @@ const branding =
     const loadedMilestones: PaymentMilestone[] =
       [];
 
+    /* STAGE 1 */
+
     if (
       quotation.stage1_payment ||
       quotation.stage1_milestone
@@ -1550,6 +1543,8 @@ const branding =
       });
     }
 
+    /* STAGE 2 */
+
     if (
       quotation.stage2_payment ||
       quotation.stage2_milestone
@@ -1570,6 +1565,8 @@ const branding =
           "",
       });
     }
+
+    /* STAGE 3 */
 
     if (
       quotation.stage3_payment ||
@@ -1598,12 +1595,11 @@ const branding =
 
     /* ===================================================
        TERMS
+
+       Keep each DB column as one PDF term.
     =================================================== */
 
-    const loadedTerms: QuotationTerm[] =
-      [];
-
-    const quotationTerms = [
+    const loadedTerms: QuotationTerm[] = [
       quotation.term1,
       quotation.term2,
       quotation.term3,
@@ -1612,21 +1608,25 @@ const branding =
       quotation.term6,
       quotation.term7,
       quotation.term8,
-    ];
-
-    quotationTerms.forEach(
-      (term) => {
-        if (term) {
-          loadedTerms.push({
-            term,
-          });
-        }
-      }
-    );
+    ]
+      .filter(
+        (
+          term
+        ): term is string =>
+          !!term &&
+          term.trim() !== ""
+      )
+      .map((term) => ({
+        term: term.trim(),
+      }));
 
     setViewTerms(
       loadedTerms
     );
+
+    /* ===================================================
+       OPEN VIEW
+    =================================================== */
 
     setViewOpen(true);
   };
@@ -1648,10 +1648,6 @@ const branding =
     }
 
     try {
-      /* ===================================================
-         ONLY ONE DELETE API
-      =================================================== */
-
       const {
         error,
       } = await (supabase as any)
@@ -1787,9 +1783,7 @@ const branding =
 
           </div>
 
-          {/* =================================================
-              CREATE BUTTON
-          ================================================= */}
+          {/* CREATE BUTTON */}
 
           <Button
             variant="accent"
@@ -2256,8 +2250,7 @@ const branding =
 
                   {/* ADD MAINTENANCE */}
 
-                  {maintenance.length <
-                    2 && (
+                  {maintenance.length < 2 && (
                     <Button
                       type="button"
                       variant="outline"
@@ -2385,8 +2378,7 @@ const branding =
 
                   {/* ADD STAGE */}
 
-                  {paymentMilestones.length <
-                    3 && (
+                  {paymentMilestones.length < 3 && (
                     <Button
                       type="button"
                       variant="outline"
@@ -2405,91 +2397,66 @@ const branding =
               </div>
 
               {/* =================================================
-                  TERMS
+                  TERMS & NOTES
               ================================================= */}
 
               <div>
 
                 <label className="text-sm font-medium mb-2 block">
-                  Terms & Conditions
+                  Terms & Notes
                 </label>
 
-                <div className="space-y-3">
+                <Textarea
+                  value={termsText}
+                  onChange={(e) => {
+                    const lines =
+                      e.target.value.split(
+                        /\r?\n/
+                      );
 
-                  {terms.map(
-                    (
-                      item,
-                      index
-                    ) => (
+                    /*
+                     * Maximum 8 terms.
+                     * Keep only first 8 lines.
+                     */
+                    const limitedLines =
+                      lines.slice(0, 8);
 
-                      <div
-                        key={index}
-                        className="border border-border rounded-lg p-4"
-                      >
+                    setTermsText(
+                      limitedLines.join("\n")
+                    );
+                  }}
+                  placeholder={`Enter one term or note per line...
 
-                        <div className="flex justify-between items-center mb-3">
+Example:
+Development pricing is a one-time charge for the selected package.
+The website scope is up to 5-10 pages.
+Domain, hosting, server, premium themes/plugins, etc.
+Final design, content, features and technical specifications.
+Maintenance plans are billed monthly.
+Major feature additions or new modules are charged separately.
+Applicable taxes, if any, are extra.
+Quotation validity: 15 days from quotation date.`}
+                  rows={10}
+                />
 
-                          <h3 className="text-sm font-semibold">
-                            Term{" "}
-                            {index + 1}
-                          </h3>
+                <div className="flex justify-between items-center mt-2">
 
-                          {terms.length >
-                            1 && (
-                            <button
-                              type="button"
-                              onClick={() =>
-                                removeTerm(
-                                  index
-                                )
-                              }
-                              className="p-1.5 rounded hover:bg-destructive/10 transition-colors"
-                              title="Remove Term"
-                            >
-                              <Trash2
-                                size={14}
-                                className="text-destructive"
-                              />
-                            </button>
-                          )}
+                  <p className="text-xs text-muted-foreground">
+                    Enter one term or note per line.
+                    Maximum 8 terms.
+                  </p>
 
-                        </div>
-
-                        <Textarea
-                          value={
-                            item.term
-                          }
-                          onChange={(e) =>
-                            updateTerm(
-                              index,
-                              e.target.value
-                            )
-                          }
-                          placeholder={`Enter Term ${
-                            index + 1
-                          }...`}
-                          rows={3}
-                        />
-
-                      </div>
-                    )
-                  )}
-
-                  {/* ADD TERM */}
-
-                  {terms.length < 8 && (
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      onClick={
-                        addTerm
-                      }
-                    >
-                      <Plus size={14} />
-                      Add Term
-                    </Button>
-                  )}
+                  <p className="text-xs text-muted-foreground">
+                    {
+                      termsText
+                        .split(/\r?\n/)
+                        .filter(
+                          (line) =>
+                            line.trim() !== ""
+                        ).length
+                    }
+                    /8
+                  </p>
 
                 </div>
 
@@ -2598,8 +2565,7 @@ const branding =
 
                   </tr>
 
-                ) : filtered.length ===
-                  0 ? (
+                ) : filtered.length === 0 ? (
 
                   <tr>
 
@@ -2758,32 +2724,66 @@ const branding =
             VIEW QUOTATION
         ===================================================== */}
 
-      <Dialog
-  open={viewOpen}
-  onOpenChange={setViewOpen}
->
-  <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto">
-    <DialogHeader>
-      <DialogTitle>
-        Quotation Details
-      </DialogTitle>
-    </DialogHeader>
+        <Dialog
+          open={viewOpen}
+          onOpenChange={setViewOpen}
+        >
 
-    {viewQuotation && (
-      <QuotationPDF
-        quotation={viewQuotation}
-        options={viewOptions}
-        maintenance={viewMaintenance}
-        paymentMilestones={viewPaymentMilestones}
-        terms={viewTerms}
-        companyInfo={companyInfo}
-        website={website}
-        branding={branding}
-      />
- 
-    )}
-  </DialogContent>
-</Dialog>
+          <DialogContent className="max-w-[900px] max-h-[95vh] overflow-y-auto">
+
+            <DialogHeader>
+
+              <DialogTitle>
+                Quotation Details
+              </DialogTitle>
+
+            </DialogHeader>
+
+            {viewQuotation && (
+
+              <QuotationPDF
+                quotation={
+                  viewQuotation
+                }
+
+                options={
+                  viewOptions
+                }
+
+                maintenance={
+                  viewMaintenance
+                }
+
+                paymentMilestones={
+                  viewPaymentMilestones
+                }
+
+                terms={
+                  viewTerms
+                }
+
+                companyInfo={
+                  companyInfo
+                }
+
+                website={
+                  website
+                }
+
+                branding={{
+                  ...branding,
+                  header_logo:
+                    branding?.header_logo ||
+                    headerLogo ||
+                    defaultLogo,
+                }}
+              />
+
+            )}
+
+          </DialogContent>
+
+        </Dialog>
 
       </div>
 

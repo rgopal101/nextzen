@@ -705,15 +705,6 @@ const printStyles = `
     font-size: 8px;
     line-height: 1;
   }
-
-  /* =====================================================
-     NO PRINT
-  ===================================================== */
-
-  .no-print {
-    display: none !important;
-  }
-
   /* =====================================================
      PRINT SAFETY
   ===================================================== */
@@ -969,28 +960,40 @@ const QuotationPDF = ({
       : propPaymentMilestones;
 
   /* =======================================================
-     TERMS
-  ======================================================= */
+   TERMS
+======================================================= */
 
-  const quotationTerms: QuotationTerm[] = [
-    { term: quotation.term1 },
-    { term: quotation.term2 },
-    { term: quotation.term3 },
-    { term: quotation.term4 },
-    { term: quotation.term5 },
-    { term: quotation.term6 },
-    { term: quotation.term7 },
-    { term: quotation.term8 },
-  ].filter(
+const quotationTerms: QuotationTerm[] = [
+  { term: quotation.term1 },
+  { term: quotation.term2 },
+  { term: quotation.term3 },
+  { term: quotation.term4 },
+  { term: quotation.term5 },
+  { term: quotation.term6 },
+  { term: quotation.term7 },
+  { term: quotation.term8 },
+]
+  .filter(
     (item) =>
       item.term &&
       String(item.term).trim() !== ""
-  );
+  )
+  .flatMap((item) => {
+    // If one textarea contains multiple lines,
+    // make every line a separate numbered term.
+    return String(item.term)
+      .split(/\r?\n/)
+      .map((line) => line.trim())
+      .filter(Boolean)
+      .map((line) => ({
+        term: line,
+      }));
+  });
 
-  const termRows =
-    quotationTerms.length > 0
-      ? quotationTerms
-      : propTerms;
+const termRows =
+  quotationTerms.length > 0
+    ? quotationTerms
+    : propTerms;
 
   /* =======================================================
      PRINT
@@ -1182,41 +1185,33 @@ const QuotationPDF = ({
   ======================================================= */
 
   return (
-    <div>
-
+    <div className="quotation-preview-wrapper">
+ <style dangerouslySetInnerHTML={{ __html: printStyles }} />
       {/* =================================================
           ACTION BUTTONS
       ================================================= */}
 
-      <div className="flex gap-2 mb-4 no-print">
+      <div className="flex items-center gap-2 mb-4">
+      <Button
+        type="button"
+        variant="outline"
+        size="sm"
+        onClick={handlePrint}
+      >
+        <Printer size={14} className="mr-1" />
+        Print
+      </Button>
 
-        <Button
-          variant="outline"
-          size="sm"
-          onClick={handlePrint}
-        >
-          <Printer
-            size={14}
-            className="mr-1"
-          />
-
-          Print
-        </Button>
-
-        <Button
-          variant="outline"
-          size="sm"
-          onClick={handleDownloadPDF}
-        >
-          <Download
-            size={14}
-            className="mr-1"
-          />
-
-          Download PDF
-        </Button>
-
-      </div>
+      <Button
+        type="button"
+        variant="outline"
+        size="sm"
+        onClick={handleDownloadPDF}
+      >
+        <Download size={14} className="mr-1" />
+        Download PDF
+      </Button>
+    </div>
 
       {/* =================================================
           PDF DOCUMENT
@@ -1598,18 +1593,7 @@ const QuotationPDF = ({
                           item.fee
                         )}
 
-                        {item.fee !== null &&
-                        item.fee !== undefined &&
-                        item.fee !== ""
-                          ? (
-                            <>
-                              {" "}
-                              /
-                              <br />
-                              month
-                            </>
-                          )
-                          : null}
+                      
 
                       </td>
 
@@ -1768,19 +1752,86 @@ const QuotationPDF = ({
               on PAGE 2.
           =============================================== */}
 
-          <div
-            className="q-section"
-            style={{
-              marginTop: "3px",
-            }}
-          >
+    {/* ===============================================
+    BANK DETAILS
+================================================ */}
 
-            <div className="q-section-title">
-              Bank Details
-            </div>
+<div
+  className="q-section"
+  style={{
+    marginTop: "3px",
+    marginBottom: "8px",
+  }}
+>
+  <div className="q-section-title">
+    Bank Details
+  </div>
+</div>
 
-          </div>
+<table className="q-bank">
+  <colgroup>
+    <col style={{ width: "18%" }} />
+    <col style={{ width: "32%" }} />
+    <col style={{ width: "18%" }} />
+    <col style={{ width: "32%" }} />
+  </colgroup>
 
+  <tbody>
+    <tr>
+      <td className="label">
+        Account Name
+      </td>
+
+      <td className="value">
+        {account_name}
+      </td>
+
+      <td className="label">
+        Bank
+      </td>
+
+      <td className="value">
+        {bank_name}
+      </td>
+    </tr>
+
+    <tr>
+      <td className="label">
+        Account Number
+      </td>
+
+      <td className="value">
+        {account_number}
+      </td>
+
+      <td className="label">
+        Branch
+      </td>
+
+      <td className="value">
+        {branch}
+      </td>
+    </tr>
+
+    <tr>
+      <td className="label">
+        IFSC
+      </td>
+
+      <td className="value">
+        {ifsc}
+      </td>
+
+      <td className="label">
+        &nbsp;
+      </td>
+
+      <td className="value">
+        &nbsp;
+      </td>
+    </tr>
+  </tbody>
+</table>
           {/* ===============================================
               PAGE 1 FOOTER
           =============================================== */}
@@ -1810,104 +1861,7 @@ const QuotationPDF = ({
               BANK DETAILS TABLE
           =============================================== */}
 
-          <table className="q-bank">
-
-            <colgroup>
-
-              <col
-                style={{
-                  width: "18%",
-                }}
-              />
-
-              <col
-                style={{
-                  width: "32%",
-                }}
-              />
-
-              <col
-                style={{
-                  width: "18%",
-                }}
-              />
-
-              <col
-                style={{
-                  width: "32%",
-                }}
-              />
-
-            </colgroup>
-
-            <tbody>
-
-              <tr>
-
-                <td className="label">
-                  Account Name
-                </td>
-
-                <td className="value">
-                 {account_name}
-                </td>
-
-                <td className="label">
-                  Bank
-                </td>
-
-                <td className="value">
-                 {bank_name}
-                </td>
-
-              </tr>
-
-              <tr>
-
-                <td className="label">
-                  Account Number
-                </td>
-
-                <td className="value">
-                 {account_number}
-                </td>
-
-                <td className="label">
-                  Branch
-                </td>
-
-                <td className="value">
-                                     {branch}
-
-                
-                </td>
-
-              </tr>
-
-              <tr>
-
-                <td className="label">
-                  IFSC
-                </td>
-
-                <td className="value">
-                  
-                  {ifsc}
-                </td>
-
-                <td className="label">
-                  &nbsp;
-                </td>
-
-                <td className="value">
-                  &nbsp;
-                </td>
-
-              </tr>
-
-            </tbody>
-
-          </table>
+        
 
           {/* ===============================================
               TERMS
