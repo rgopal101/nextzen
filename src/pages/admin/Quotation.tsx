@@ -10,7 +10,6 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-
 import {
   Dialog,
   DialogContent,
@@ -19,11 +18,24 @@ import {
 } from "@/components/ui/dialog";
 
 import defaultLogo from "@/assets/logo.png";
-
 import AdminLayout from "@/components/AdminLayout";
-import { useAdminTable } from "@/hooks/use-admin-table";
 import { supabase } from "@/lib/api-client";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+
+import {
+  getQuotations,
+  createQuotation,
+  updateQuotation,
+  deleteQuotation,
+  ApiQuotation,
+  ApiQuotationItem,
+  QuotationPayload,
+} from "@/lib/quotation-api";
+
+import {
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
+
 import { useToast } from "@/hooks/use-toast";
 import QuotationPDF from "@/components/QuotationPDF";
 import { useSiteSettings } from "@/hooks/use-site-settings";
@@ -31,80 +43,6 @@ import { useSiteSettings } from "@/hooks/use-site-settings";
 /* =========================================================
    TYPES
 ========================================================= */
-
-interface Quotation {
-  id: string;
-
-  quotation_no: string | null;
-  quotation_date: string | null;
-
-  client_name: string | null;
-  project_name: string | null;
-
-  /* OPTION 1 */
-  option1_name: string | null;
-  option1_technology: string | null;
-  option1_scope: string | null;
-  option1_cost: string | number | null;
-
-  /* OPTION 2 */
-  option2_name: string | null;
-  option2_technology: string | null;
-  option2_scope: string | null;
-  option2_cost: string | number | null;
-
-  /* MAINTENANCE 1 */
-  maintenance1_name: string | null;
-  maintenance1_description: string | null;
-  maintenance1_fee: string | number | null;
-
-  /* MAINTENANCE 2 */
-  maintenance2_name: string | null;
-  maintenance2_description: string | null;
-  maintenance2_fee: string | number | null;
-
-  /* STAGE 1 */
-  stage1_payment: string | number | null;
-  stage1_milestone: string | null;
-
-  /* STAGE 2 */
-  stage2_payment: string | number | null;
-  stage2_milestone: string | null;
-
-  /* STAGE 3 */
-  stage3_payment: string | number | null;
-  stage3_milestone: string | null;
-
-  /* TERMS */
-  term1: string | null;
-  term2: string | null;
-  term3: string | null;
-  term4: string | null;
-  term5: string | null;
-  term6: string | null;
-  term7: string | null;
-  term8: string | null;
-
-  created_at: string;
-}
-
-/* =========================================================
-   FORM TYPES
-========================================================= */
-
-interface Client {
-  id: string;
-  name: string;
-  company_name: string | null;
-  gst_number: string | null;
-  email: string | null;
-  mobile: string | null;
-  address: string | null;
-  city: string | null;
-  state: string | null;
-  country: string | null;
-  pincode: string | null;
-}
 
 interface QuotationOption {
   option_name: string;
@@ -124,15 +62,30 @@ interface PaymentMilestone {
   milestone: string;
 }
 
-interface QuotationTerm {
+interface QuotationTermView {
   term: string;
 }
 
 interface QuotationForm {
   quotation_no: string;
   quotation_date: string;
+  valid_till: string;
   client_name: string;
   project_name: string;
+}
+
+interface Client {
+  id: string;
+  name: string;
+  company_name: string | null;
+  gst_number: string | null;
+  email: string | null;
+  mobile: string | null;
+  address: string | null;
+  city: string | null;
+  state: string | null;
+  country: string | null;
+  pincode: string | null;
 }
 
 /* =========================================================
@@ -162,16 +115,19 @@ const emptyPaymentMilestone: PaymentMilestone = {
 ========================================================= */
 
 const getToday = () => {
-  return new Date().toISOString().split("T")[0];
+  return new Date()
+    .toISOString()
+    .split("T")[0];
 };
 
 /* =========================================================
-   EMPTY QUOTATION
+   DEFAULT QUOTATION
 ========================================================= */
 
 const emptyQuotation: QuotationForm = {
   quotation_no: "",
   quotation_date: getToday(),
+  valid_till: "",
   client_name: "",
   project_name: "",
 };
@@ -182,45 +138,95 @@ const emptyQuotation: QuotationForm = {
 
 const AdminQuotation = () => {
   /* =======================================================
+     TOAST
+  ======================================================= */
+
+  const { toast } = useToast();
+
+  /* =======================================================
+     QUERY CLIENT
+  ======================================================= */
+
+  const queryClient =
+    useQueryClient();
+
+  /* =======================================================
      FETCH QUOTATIONS
   ======================================================= */
 
   const {
     data: quotations = [],
     isLoading,
-  } = useAdminTable<Quotation>(
-    "tbl_quotations",
-    "created_at",
-    false
-  );
+    isError,
+    error,
+  } = useQuery<ApiQuotation[], Error>({
+    queryKey: ["quotations"],
+    queryFn: getQuotations,
+  });
 
   /* =======================================================
      SITE SETTINGS
   ======================================================= */
 
-  const { data: settings } = useSiteSettings();
+  const { data: settings } =
+    useSiteSettings();
+
+  /* =======================================================
+     SAFE JSON PARSER
+  ======================================================= */
+
+  const parseJsonValue = (
+    value: any
+  ) => {
+    if (!value) {
+      return {};
+    }
+
+    if (
+      typeof value === "object"
+    ) {
+      return value;
+    }
+
+    if (
+      typeof value === "string"
+    ) {
+      try {
+        return JSON.parse(value);
+      } catch {
+        return {};
+      }
+    }
+
+    return {};
+  };
 
   const website =
-    typeof settings?.website === "string"
-      ? JSON.parse(settings.website)
-      : settings?.website || {};
+    parseJsonValue(
+      settings?.website
+    );
 
   const branding =
-    typeof settings?.branding === "string"
-      ? JSON.parse(settings.branding)
-      : settings?.branding || {};
+    parseJsonValue(
+      settings?.branding
+    );
 
   const headerLogo =
-    branding?.header_logo || defaultLogo;
+    branding?.header_logo ||
+    defaultLogo;
 
   /* =======================================================
      CLIENTS
   ======================================================= */
 
-  const { data: clients = [] } = useQuery({
+  useQuery<Client[]>({
     queryKey: ["clients"],
+
     queryFn: async () => {
-      const { data, error } = await (supabase as any)
+      const {
+        data,
+        error,
+      } = await (supabase as any)
         .from("clients")
         .select("*")
         .order("name", {
@@ -228,7 +234,9 @@ const AdminQuotation = () => {
         });
 
       if (error) {
-        throw new Error(error.message);
+        throw new Error(
+          error.message
+        );
       }
 
       return data as Client[];
@@ -239,27 +247,30 @@ const AdminQuotation = () => {
      COMPANY INFO
   ======================================================= */
 
-  const { data: companyInfo = {} } = useQuery({
-    queryKey: ["site-settings-company"],
+  const {
+    data: companyInfo = {},
+  } = useQuery({
+    queryKey: [
+      "site-settings-company",
+    ],
+
     queryFn: async () => {
-      const { data } = await supabase
-        .from("site_settings")
-        .select("*")
-        .eq("key", "company_info")
-        .maybeSingle();
+      const { data } =
+        await supabase
+          .from("site_settings")
+          .select("*")
+          .eq(
+            "key",
+            "company_info"
+          )
+          .maybeSingle();
 
       return (
-        (data?.value as any) || {}
+        (data?.value as any) ||
+        {}
       );
     },
   });
-
-  /* =======================================================
-     HOOKS
-  ======================================================= */
-
-  const { toast } = useToast();
-  const queryClient = useQueryClient();
 
   /* =======================================================
      DIALOG
@@ -272,18 +283,22 @@ const AdminQuotation = () => {
     useState(false);
 
   /* =======================================================
-     EDIT
+     EDITING ID
   ======================================================= */
 
   const [editingId, setEditingId] =
-    useState<string | null>(null);
+    useState<number | null>(null);
 
   /* =======================================================
-     VIEW
+     VIEW QUOTATION
   ======================================================= */
 
-  const [viewQuotation, setViewQuotation] =
-    useState<Quotation | null>(null);
+  const [
+    viewQuotation,
+    setViewQuotation,
+  ] = useState<ApiQuotation | null>(
+    null
+  );
 
   /* =======================================================
      SEARCH
@@ -293,7 +308,7 @@ const AdminQuotation = () => {
     useState("");
 
   /* =======================================================
-     MAIN FORM
+     FORM
   ======================================================= */
 
   const [form, setForm] =
@@ -303,7 +318,6 @@ const AdminQuotation = () => {
 
   /* =======================================================
      OPTIONS
-     Maximum 2
   ======================================================= */
 
   const [options, setOptions] =
@@ -315,11 +329,12 @@ const AdminQuotation = () => {
 
   /* =======================================================
      MAINTENANCE
-     Maximum 2
   ======================================================= */
 
   const [maintenance, setMaintenance] =
-    useState<QuotationMaintenance[]>([
+    useState<
+      QuotationMaintenance[]
+    >([
       {
         ...emptyMaintenance,
       },
@@ -327,46 +342,61 @@ const AdminQuotation = () => {
 
   /* =======================================================
      PAYMENT MILESTONES
-     Maximum 3
   ======================================================= */
 
-  const [paymentMilestones, setPaymentMilestones] =
-    useState<PaymentMilestone[]>([
-      {
-        ...emptyPaymentMilestone,
-      },
-    ]);
+  const [
+    paymentMilestones,
+    setPaymentMilestones,
+  ] = useState<PaymentMilestone[]>([
+    {
+      ...emptyPaymentMilestone,
+    },
+  ]);
 
   /* =======================================================
-     TERMS & NOTES
-
-     ONE TEXTAREA
-
-     Each line becomes:
-     line 1 -> term1
-     line 2 -> term2
-     ...
-     line 8 -> term8
+     TERMS
   ======================================================= */
 
   const [termsText, setTermsText] =
     useState("");
 
   /* =======================================================
-     VIEW DATA
+     VIEW OPTIONS
   ======================================================= */
 
   const [viewOptions, setViewOptions] =
     useState<QuotationOption[]>([]);
 
-  const [viewMaintenance, setViewMaintenance] =
-    useState<QuotationMaintenance[]>([]);
+  /* =======================================================
+     VIEW MAINTENANCE
+  ======================================================= */
 
-  const [viewPaymentMilestones, setViewPaymentMilestones] =
-    useState<PaymentMilestone[]>([]);
+  const [
+    viewMaintenance,
+    setViewMaintenance,
+  ] = useState<
+    QuotationMaintenance[]
+  >([]);
+
+  /* =======================================================
+     VIEW PAYMENT
+  ======================================================= */
+
+  const [
+    viewPaymentMilestones,
+    setViewPaymentMilestones,
+  ] = useState<
+    PaymentMilestone[]
+  >([]);
+
+  /* =======================================================
+     VIEW TERMS
+  ======================================================= */
 
   const [viewTerms, setViewTerms] =
-    useState<QuotationTerm[]>([]);
+    useState<QuotationTermView[]>(
+      []
+    );
 
   /* =======================================================
      SEARCH FILTER
@@ -374,7 +404,9 @@ const AdminQuotation = () => {
 
   const filtered = useMemo(() => {
     const searchText =
-      search.toLowerCase().trim();
+      search
+        .toLowerCase()
+        .trim();
 
     if (!searchText) {
       return quotations;
@@ -395,7 +427,7 @@ const AdminQuotation = () => {
   }, [quotations, search]);
 
   /* =======================================================
-     MAIN FORM CHANGE
+     FORM CHANGE
   ======================================================= */
 
   const handleFormChange = (
@@ -434,18 +466,6 @@ const AdminQuotation = () => {
   ======================================================= */
 
   const addOption = () => {
-    if (options.length >= 2) {
-      toast({
-        title:
-          "Maximum 2 options allowed",
-        description:
-          "Your tbl_quotations table has Option 1 and Option 2.",
-        variant: "destructive",
-      });
-
-      return;
-    }
-
     setOptions((prev) => [
       ...prev,
       {
@@ -498,18 +518,6 @@ const AdminQuotation = () => {
   ======================================================= */
 
   const addMaintenance = () => {
-    if (maintenance.length >= 2) {
-      toast({
-        title:
-          "Maximum 2 maintenance options allowed",
-        description:
-          "Your tbl_quotations table has Maintenance 1 and Maintenance 2.",
-        variant: "destructive",
-      });
-
-      return;
-    }
-
     setMaintenance((prev) => [
       ...prev,
       {
@@ -545,16 +553,20 @@ const AdminQuotation = () => {
     field: keyof PaymentMilestone,
     value: string
   ) => {
-    setPaymentMilestones((prev) => {
-      const updated = [...prev];
+    setPaymentMilestones(
+      (prev) => {
+        const updated = [
+          ...prev,
+        ];
 
-      updated[index] = {
-        ...updated[index],
-        [field]: value,
-      };
+        updated[index] = {
+          ...updated[index],
+          [field]: value,
+        };
 
-      return updated;
-    });
+        return updated;
+      }
+    );
   };
 
   /* =======================================================
@@ -562,24 +574,20 @@ const AdminQuotation = () => {
   ======================================================= */
 
   const addPaymentMilestone = () => {
-    if (paymentMilestones.length >= 3) {
-      toast({
-        title:
-          "Maximum 3 payment stages allowed",
-        description:
-          "Your tbl_quotations table has Stage 1, Stage 2 and Stage 3.",
-        variant: "destructive",
-      });
+    setPaymentMilestones(
+      (prev) => {
+        if (prev.length >= 3) {
+          return prev;
+        }
 
-      return;
-    }
-
-    setPaymentMilestones((prev) => [
-      ...prev,
-      {
-        ...emptyPaymentMilestone,
-      },
-    ]);
+        return [
+          ...prev,
+          {
+            ...emptyPaymentMilestone,
+          },
+        ];
+      }
+    );
   };
 
   /* =======================================================
@@ -589,15 +597,17 @@ const AdminQuotation = () => {
   const removePaymentMilestone = (
     index: number
   ) => {
-    setPaymentMilestones((prev) => {
-      if (prev.length === 1) {
-        return prev;
-      }
+    setPaymentMilestones(
+      (prev) => {
+        if (prev.length === 1) {
+          return prev;
+        }
 
-      return prev.filter(
-        (_, i) => i !== index
-      );
-    });
+        return prev.filter(
+          (_, i) => i !== index
+        );
+      }
+    );
   };
 
   /* =======================================================
@@ -609,7 +619,8 @@ const AdminQuotation = () => {
 
     setForm({
       ...emptyQuotation,
-      quotation_date: getToday(),
+      quotation_date:
+        getToday(),
     });
 
     setOptions([
@@ -630,7 +641,6 @@ const AdminQuotation = () => {
       },
     ]);
 
-    /* RESET TERMS */
     setTermsText("");
   };
 
@@ -647,31 +657,298 @@ const AdminQuotation = () => {
      GENERATE QUOTATION NUMBER
   ======================================================= */
 
-  const generateQuotationNumber = () => {
-    let maxNumber = 0;
+  const generateQuotationNumber =
+    () => {
+      const currentYear =
+        new Date().getFullYear();
 
-    quotations.forEach(
-      (quotation) => {
-        const value =
-          quotation.quotation_no || "";
+      let maxNumber = 0;
 
-        const match =
-          value.match(/QT-(\d+)/i);
+      quotations.forEach(
+        (quotation) => {
+          const value =
+            quotation.quotation_no ||
+            "";
 
-        if (match) {
-          const number =
-            Number(match[1]);
+          /*
+           * Format:
+           * QT-2026-001
+           */
+          const newFormat =
+            value.match(
+              /^QT-\d{4}-(\d+)$/i
+            );
 
-          if (number > maxNumber) {
-            maxNumber = number;
+          if (newFormat) {
+            const number =
+              Number(
+                newFormat[1]
+              );
+
+            if (
+              number >
+              maxNumber
+            ) {
+              maxNumber =
+                number;
+            }
+
+            return;
+          }
+
+          /*
+           * Old format:
+           * QT-0001
+           */
+          const oldFormat =
+            value.match(
+              /^QT-(\d+)$/i
+            );
+
+          if (oldFormat) {
+            const number =
+              Number(
+                oldFormat[1]
+              );
+
+            if (
+              number >
+              maxNumber
+            ) {
+              maxNumber =
+                number;
+            }
           }
         }
-      }
-    );
+      );
 
-    return `QT-${String(
-      maxNumber + 1
-    ).padStart(4, "0")}`;
+      return `QT-${currentYear}-${String(
+        maxNumber + 1
+      ).padStart(3, "0")}`;
+    };
+
+  /* =======================================================
+     BUILD ITEMS
+  ======================================================= */
+
+  const buildQuotationItems =
+    (): ApiQuotationItem[] => {
+      const items: ApiQuotationItem[] =
+        [];
+
+      /* =================================================
+         OPTIONS
+      ================================================= */
+
+      options
+        .filter(
+          (item) =>
+            item.option_name.trim() ||
+            item.technology.trim() ||
+            item.scope.trim() ||
+            item.cost
+        )
+        .forEach(
+          (item, index) => {
+            const rate =
+              item.cost.trim() !== ""
+                ? Number(
+                    item.cost
+                  )
+                : 0;
+
+            items.push({
+              item_type:
+                "option",
+
+              title:
+                item.option_name.trim() ||
+                `Option ${
+                  index + 1
+                }`,
+
+              technology:
+                item.technology.trim() ||
+                null,
+
+              description:
+                item.scope.trim() ||
+                null,
+
+              payment_percent:
+                null,
+
+              sort_order:
+                index + 1,
+
+              qty: 1,
+
+              rate,
+
+              amount: rate,
+            });
+          }
+        );
+
+      /* =================================================
+         MAINTENANCE
+      ================================================= */
+
+      maintenance
+        .filter(
+          (item) =>
+            item.maintenance_name.trim() ||
+            item.description.trim() ||
+            item.fee
+        )
+        .forEach(
+          (item, index) => {
+            const rate =
+              item.fee.trim() !== ""
+                ? Number(
+                    item.fee
+                  )
+                : 0;
+
+            items.push({
+              item_type:
+                "maintenance",
+
+              title:
+                item.maintenance_name.trim() ||
+                `Maintenance ${
+                  index + 1
+                }`,
+
+              technology:
+                null,
+
+              description:
+                item.description.trim() ||
+                null,
+
+              payment_percent:
+                null,
+
+              sort_order:
+                index + 1,
+
+              qty: 1,
+
+              rate,
+
+              amount: rate,
+            });
+          }
+        );
+
+      /* =================================================
+         PAYMENT SCHEDULE
+      ================================================= */
+
+      paymentMilestones
+        .filter(
+          (item) =>
+            item.payment.trim() ||
+            item.milestone.trim()
+        )
+        .forEach(
+          (item, index) => {
+            const milestone =
+              item.milestone.trim();
+
+            items.push({
+              item_type:
+                "payment_schedule",
+
+              title:
+                milestone ||
+                `Stage ${
+                  index + 1
+                }`,
+
+              technology:
+                null,
+
+              description:
+                milestone ||
+                null,
+
+              payment_percent:
+                item.payment.trim() ||
+                null,
+
+              sort_order:
+                index + 1,
+
+              qty: 1,
+
+              rate: 0,
+
+              amount: 0,
+            });
+          }
+        );
+
+      return items;
+    };
+
+  /* =======================================================
+     BUILD TERMS
+  ======================================================= */
+
+  const buildQuotationTerms =
+    () => {
+      return termsText
+        .split(/\r?\n/)
+        .map((term) =>
+          term
+            .trim()
+            .replace(
+              /^\d+\.\s*/,
+              ""
+            )
+        )
+        .filter(Boolean)
+        .slice(0, 8)
+        .map(
+          (
+            term,
+            index
+          ) => ({
+            term_text: term,
+            sort_order:
+              index + 1,
+          })
+        );
+    };
+
+  /* =======================================================
+     CALCULATE SUBTOTAL
+  ======================================================= */
+
+  const calculateSubtotal = (
+    items: ApiQuotationItem[]
+  ) => {
+    return items
+      .filter(
+        (item) =>
+          item.item_type ===
+            "option" ||
+          item.item_type ===
+            "maintenance"
+      )
+      .reduce(
+        (
+          sum,
+          item
+        ) =>
+          sum +
+          Number(
+            item.amount || 0
+          ),
+        0
+      );
   };
 
   /* =======================================================
@@ -679,15 +956,17 @@ const AdminQuotation = () => {
   ======================================================= */
 
   const handleSave = async () => {
-    /* =====================================================
+    /* =================================================
        VALIDATION
-    ===================================================== */
+    ================================================= */
 
     if (!form.client_name.trim()) {
       toast({
         title:
           "Client name is required",
-        variant: "destructive",
+
+        variant:
+          "destructive",
       });
 
       return;
@@ -697,258 +976,124 @@ const AdminQuotation = () => {
       toast({
         title:
           "Project name is required",
-        variant: "destructive",
+
+        variant:
+          "destructive",
       });
 
       return;
     }
 
     try {
-      /* ===================================================
+      /* ===============================================
          QUOTATION NUMBER
-      =================================================== */
+      =============================================== */
 
       const quotationNo =
         form.quotation_no.trim() ||
         generateQuotationNumber();
 
-      /* ===================================================
-         OPTION 1
-      =================================================== */
+      /* ===============================================
+         ITEMS
+      =============================================== */
 
-      const option1 =
-        options[0];
+      const quotationItems =
+        buildQuotationItems();
 
-      /* ===================================================
-         OPTION 2
-      =================================================== */
-
-      const option2 =
-        options[1];
-
-      /* ===================================================
-         MAINTENANCE 1
-      =================================================== */
-
-      const maintenance1 =
-        maintenance[0];
-
-      /* ===================================================
-         MAINTENANCE 2
-      =================================================== */
-
-      const maintenance2 =
-        maintenance[1];
-
-      /* ===================================================
-         STAGE 1
-      =================================================== */
-
-      const stage1 =
-        paymentMilestones[0];
-
-      /* ===================================================
-         STAGE 2
-      =================================================== */
-
-      const stage2 =
-        paymentMilestones[1];
-
-      /* ===================================================
-         STAGE 3
-      =================================================== */
-
-      const stage3 =
-        paymentMilestones[2];
-
-      /* ===================================================
+      /* ===============================================
          TERMS
+      =============================================== */
 
-         Convert textarea lines into term1-term8.
+      const quotationTerms =
+        buildQuotationTerms();
 
-         Example:
+      /* ===============================================
+         TOTALS
+      =============================================== */
 
-         line 1 -> term1
-         line 2 -> term2
-         line 3 -> term3
-         ...
-         line 8 -> term8
-      =================================================== */
+      const subtotal =
+        Number(
+          calculateSubtotal(
+            quotationItems
+          ).toFixed(2)
+        );
 
-      const termValues = termsText
-        .split(/\r?\n/)
-        .map((term) =>
-          term
-            .trim()
-            .replace(/^\d+\.\s*/, "")
-        )
-        .filter(Boolean)
-        .slice(0, 8);
+      const gstPercent = 18;
 
-      /* ===================================================
-         ONE DATABASE ROW
-      =================================================== */
+      const tax =
+        Number(
+          (
+            subtotal *
+            (gstPercent / 100)
+          ).toFixed(2)
+        );
 
-      const quotationPayload = {
-        quotation_no:
-          quotationNo,
+      const total =
+        Number(
+          (
+            subtotal + tax
+          ).toFixed(2)
+        );
 
-        quotation_date:
-          form.quotation_date || null,
+      /* ===============================================
+         API PAYLOAD
+      =============================================== */
 
-        client_name:
-          form.client_name.trim(),
+      const payload: QuotationPayload =
+        {
+          quotation_no:
+            quotationNo,
 
-        project_name:
-          form.project_name.trim(),
+          client_name:
+            form.client_name.trim(),
 
-        /* ================= OPTION 1 ================= */
+          project_name:
+            form.project_name.trim(),
 
-        option1_name:
-          option1?.option_name?.trim() ||
-          null,
+          quotation_date:
+            form.quotation_date ||
+            null,
 
-        option1_technology:
-          option1?.technology?.trim() ||
-          null,
+          valid_till:
+            form.valid_till ||
+            null,
 
-        option1_scope:
-          option1?.scope?.trim() ||
-          null,
+          subtotal,
 
-        option1_cost:
-          option1?.cost
-            ? Number(option1.cost)
-            : null,
+          gst_percent:
+            gstPercent,
 
-        /* ================= OPTION 2 ================= */
+          tax,
 
-        option2_name:
-          option2?.option_name?.trim() ||
-          null,
+          total,
 
-        option2_technology:
-          option2?.technology?.trim() ||
-          null,
+          notes: null,
 
-        option2_scope:
-          option2?.scope?.trim() ||
-          null,
+          status: "Draft",
 
-        option2_cost:
-          option2?.cost
-            ? Number(option2.cost)
-            : null,
+          quotation_items:
+            quotationItems,
 
-        /* ================= MAINTENANCE 1 ================= */
-
-        maintenance1_name:
-          maintenance1?.maintenance_name?.trim() ||
-          null,
-
-        maintenance1_description:
-          maintenance1?.description?.trim() ||
-          null,
-
-        maintenance1_fee:
-          maintenance1?.fee
-            ? Number(maintenance1.fee)
-            : null,
-
-        /* ================= MAINTENANCE 2 ================= */
-
-        maintenance2_name:
-          maintenance2?.maintenance_name?.trim() ||
-          null,
-
-        maintenance2_description:
-          maintenance2?.description?.trim() ||
-          null,
-
-        maintenance2_fee:
-          maintenance2?.fee
-            ? Number(maintenance2.fee)
-            : null,
-
-        /* ================= STAGE 1 ================= */
-
-        stage1_payment:
-          stage1?.payment || null,
-
-        stage1_milestone:
-          stage1?.milestone?.trim() ||
-          null,
-
-        /* ================= STAGE 2 ================= */
-
-        stage2_payment:
-          stage2?.payment || null,
-
-        stage2_milestone:
-          stage2?.milestone?.trim() ||
-          null,
-
-        /* ================= STAGE 3 ================= */
-
-        stage3_payment:
-          stage3?.payment || null,
-
-        stage3_milestone:
-          stage3?.milestone?.trim() ||
-          null,
-
-        /* ================= TERMS ================= */
-
-        term1:
-          termValues[0] || null,
-
-        term2:
-          termValues[1] || null,
-
-        term3:
-          termValues[2] || null,
-
-        term4:
-          termValues[3] || null,
-
-        term5:
-          termValues[4] || null,
-
-        term6:
-          termValues[5] || null,
-
-        term7:
-          termValues[6] || null,
-
-        term8:
-          termValues[7] || null,
-      };
+          quotation_terms:
+            quotationTerms,
+        };
 
       console.log(
         "Quotation payload:",
-        quotationPayload
+        payload
       );
 
-      /* ===================================================
-         EDIT
-      =================================================== */
+      /* ===============================================
+         UPDATE
+      =============================================== */
 
-      if (editingId) {
-        const {
-          error,
-        } = await (supabase as any)
-          .from("tbl_quotations")
-          .update(
-            quotationPayload
-          )
-          .eq(
-            "id",
-            editingId
-          );
-
-        if (error) {
-          throw error;
-        }
+      if (
+        editingId !== null
+      ) {
+        await updateQuotation(
+          editingId,
+          payload
+        );
 
         toast({
           title:
@@ -956,22 +1101,14 @@ const AdminQuotation = () => {
         });
       }
 
-      /* ===================================================
+      /* ===============================================
          CREATE
-      =================================================== */
+      =============================================== */
 
       else {
-        const {
-          error,
-        } = await (supabase as any)
-          .from("tbl_quotations")
-          .insert(
-            quotationPayload
-          );
-
-        if (error) {
-          throw error;
-        }
+        await createQuotation(
+          payload
+        );
 
         toast({
           title:
@@ -979,43 +1116,47 @@ const AdminQuotation = () => {
         });
       }
 
-      /* ===================================================
+      /* ===============================================
          REFRESH
-      =================================================== */
+      =============================================== */
 
-      queryClient.invalidateQueries({
-        queryKey: [
-          "tbl_quotations",
-        ],
-      });
+      await queryClient.invalidateQueries(
+        {
+          queryKey: [
+            "quotations",
+          ],
+        }
+      );
 
-      queryClient.invalidateQueries({
-        queryKey: [
-          "quotations",
-        ],
-      });
-
-      /* ===================================================
+      /* ===============================================
          RESET
-      =================================================== */
+      =============================================== */
 
       resetForm();
 
       setOpen(false);
-
     } catch (error: any) {
       console.error(
         "Quotation save error:",
         error
       );
 
+      const message =
+        error?.response?.data
+          ?.error ||
+        error?.response?.data
+          ?.message ||
+        error?.message ||
+        "Something went wrong";
+
       toast({
         title:
-          "Failed to save quotation",
+          editingId !== null
+            ? "Failed to update quotation"
+            : "Failed to create quotation",
 
         description:
-          error?.message ||
-          "Something went wrong",
+          message,
 
         variant:
           "destructive",
@@ -1028,16 +1169,16 @@ const AdminQuotation = () => {
   ======================================================= */
 
   const handleEdit = (
-    quotation: Quotation
+    quotation: ApiQuotation
   ) => {
     try {
       setEditingId(
-        quotation.id
+        Number(quotation.id)
       );
 
-      /* ===================================================
+      /* ===============================================
          BASIC INFORMATION
-      =================================================== */
+      =============================================== */
 
       setForm({
         quotation_no:
@@ -1046,6 +1187,10 @@ const AdminQuotation = () => {
 
         quotation_date:
           quotation.quotation_date ||
+          "",
+
+        valid_till:
+          quotation.valid_till ||
           "",
 
         client_name:
@@ -1057,82 +1202,74 @@ const AdminQuotation = () => {
           "",
       });
 
-      /* ===================================================
+      /* ===============================================
+         SORT ITEMS
+      =============================================== */
+
+      const items =
+        Array.isArray(
+          quotation.quotation_items
+        )
+          ? [
+              ...quotation.quotation_items,
+            ].sort(
+              (a, b) =>
+                Number(
+                  a.sort_order ||
+                    0
+                ) -
+                Number(
+                  b.sort_order ||
+                    0
+                )
+            )
+          : [];
+
+      /* ===============================================
          OPTIONS
-      =================================================== */
+      =============================================== */
 
-      const loadedOptions: QuotationOption[] =
-        [];
-
-      /* OPTION 1 */
-
-      if (
-        quotation.option1_name ||
-        quotation.option1_technology ||
-        quotation.option1_scope ||
-        quotation.option1_cost !== null
-      ) {
-        loadedOptions.push({
-          option_name:
-            quotation.option1_name ||
-            "",
-
-          technology:
-            quotation.option1_technology ||
-            "",
-
-          scope:
-            quotation.option1_scope ||
-            "",
-
-          cost:
-            quotation.option1_cost !==
-              null &&
-            quotation.option1_cost !==
-              undefined
-              ? String(
-                  quotation.option1_cost
-                )
-              : "",
-        });
-      }
-
-      /* OPTION 2 */
-
-      if (
-        quotation.option2_name ||
-        quotation.option2_technology ||
-        quotation.option2_scope ||
-        quotation.option2_cost !== null
-      ) {
-        loadedOptions.push({
-          option_name:
-            quotation.option2_name ||
-            "",
-
-          technology:
-            quotation.option2_technology ||
-            "",
-
-          scope:
-            quotation.option2_scope ||
-            "",
-
-          cost:
-            quotation.option2_cost !==
-              null &&
-            quotation.option2_cost !==
-              undefined
-              ? String(
-                  quotation.option2_cost
-                )
-              : "",
-        });
-      }
+      const optionItems =
+        items.filter(
+          (item) =>
+            item.item_type ===
+            "option"
+        );
 
       setOptions(
-        loadedOptions.length > 0
-          ? loadedOptions
+        optionItems.length > 0
+          ? optionItems.map(
+              (item) => ({
+                option_name:
+                  item.title ||
+                  "",
+
+                technology:
+                  item.technology ||
+                  "",
+
+                scope:
+                  item.description ||
+                  "",
+
+                cost:
+                  item.rate !==
+                    null &&
+                  item.rate !==
+                    undefined
+                    ? String(
+                        item.rate
+                      )
+                    : item.amount !==
+                        null &&
+                      item.amount !==
+                        undefined
+                    ? String(
+                        item.amount
+                      )
+                    : "",
+              })
+            )
           : [
               {
                 ...emptyOption,
@@ -1140,72 +1277,48 @@ const AdminQuotation = () => {
             ]
       );
 
-      /* ===================================================
+      /* ===============================================
          MAINTENANCE
-      =================================================== */
+      =============================================== */
 
-      const loadedMaintenance: QuotationMaintenance[] =
-        [];
-
-      /* MAINTENANCE 1 */
-
-      if (
-        quotation.maintenance1_name ||
-        quotation.maintenance1_description ||
-        quotation.maintenance1_fee !== null
-      ) {
-        loadedMaintenance.push({
-          maintenance_name:
-            quotation.maintenance1_name ||
-            "",
-
-          description:
-            quotation.maintenance1_description ||
-            "",
-
-          fee:
-            quotation.maintenance1_fee !==
-              null &&
-            quotation.maintenance1_fee !==
-              undefined
-              ? String(
-                  quotation.maintenance1_fee
-                )
-              : "",
-        });
-      }
-
-      /* MAINTENANCE 2 */
-
-      if (
-        quotation.maintenance2_name ||
-        quotation.maintenance2_description ||
-        quotation.maintenance2_fee !== null
-      ) {
-        loadedMaintenance.push({
-          maintenance_name:
-            quotation.maintenance2_name ||
-            "",
-
-          description:
-            quotation.maintenance2_description ||
-            "",
-
-          fee:
-            quotation.maintenance2_fee !==
-              null &&
-            quotation.maintenance2_fee !==
-              undefined
-              ? String(
-                  quotation.maintenance2_fee
-                )
-              : "",
-        });
-      }
+      const maintenanceItems =
+        items.filter(
+          (item) =>
+            item.item_type ===
+            "maintenance"
+        );
 
       setMaintenance(
-        loadedMaintenance.length > 0
-          ? loadedMaintenance
+        maintenanceItems.length >
+          0
+          ? maintenanceItems.map(
+              (item) => ({
+                maintenance_name:
+                  item.title ||
+                  "",
+
+                description:
+                  item.description ||
+                  "",
+
+                fee:
+                  item.rate !==
+                    null &&
+                  item.rate !==
+                    undefined
+                    ? String(
+                        item.rate
+                      )
+                    : item.amount !==
+                        null &&
+                      item.amount !==
+                        undefined
+                    ? String(
+                        item.amount
+                      )
+                    : "",
+              })
+            )
           : [
               {
                 ...emptyMaintenance,
@@ -1213,85 +1326,50 @@ const AdminQuotation = () => {
             ]
       );
 
-      /* ===================================================
-         PAYMENT MILESTONES
-      =================================================== */
+      /* ===============================================
+         PAYMENT SCHEDULE
+      =============================================== */
 
-      const loadedMilestones: PaymentMilestone[] =
-        [];
-
-      /* STAGE 1 */
-
-      if (
-        quotation.stage1_payment ||
-        quotation.stage1_milestone
-      ) {
-        loadedMilestones.push({
-          payment:
-            quotation.stage1_payment !==
-              null &&
-            quotation.stage1_payment !==
-              undefined
-              ? String(
-                  quotation.stage1_payment
-                )
-              : "",
-
-          milestone:
-            quotation.stage1_milestone ||
-            "",
-        });
-      }
-
-      /* STAGE 2 */
-
-      if (
-        quotation.stage2_payment ||
-        quotation.stage2_milestone
-      ) {
-        loadedMilestones.push({
-          payment:
-            quotation.stage2_payment !==
-              null &&
-            quotation.stage2_payment !==
-              undefined
-              ? String(
-                  quotation.stage2_payment
-                )
-              : "",
-
-          milestone:
-            quotation.stage2_milestone ||
-            "",
-        });
-      }
-
-      /* STAGE 3 */
-
-      if (
-        quotation.stage3_payment ||
-        quotation.stage3_milestone
-      ) {
-        loadedMilestones.push({
-          payment:
-            quotation.stage3_payment !==
-              null &&
-            quotation.stage3_payment !==
-              undefined
-              ? String(
-                  quotation.stage3_payment
-                )
-              : "",
-
-          milestone:
-            quotation.stage3_milestone ||
-            "",
-        });
-      }
+      const paymentItems =
+        items.filter(
+          (item) =>
+            item.item_type ===
+            "payment_schedule"
+        );
 
       setPaymentMilestones(
-        loadedMilestones.length > 0
-          ? loadedMilestones
+        paymentItems.length >
+          0
+          ? paymentItems.map(
+              (item) => ({
+                payment:
+                  item.payment_percent !==
+                    null &&
+                  item.payment_percent !==
+                    undefined
+                    ? String(
+                        item.payment_percent
+                      )
+                    : "",
+
+                /*
+                 * API example:
+                 *
+                 * title:
+                 * "Stage 1"
+                 *
+                 * description:
+                 * "Advance Payment"
+                 *
+                 * Show description
+                 * as milestone.
+                 */
+                milestone:
+                  item.description ||
+                  item.title ||
+                  "",
+              })
+            )
           : [
               {
                 ...emptyPaymentMilestone,
@@ -1299,45 +1377,45 @@ const AdminQuotation = () => {
             ]
       );
 
-      /* ===================================================
-         TERMS & NOTES
+      /* ===============================================
+         TERMS
+      =============================================== */
 
-         DB:
-         term1
-         term2
-         ...
-         term8
-
-         Convert back into ONE textarea.
-      =================================================== */
-
-      const quotationTerms = [
-        quotation.term1,
-        quotation.term2,
-        quotation.term3,
-        quotation.term4,
-        quotation.term5,
-        quotation.term6,
-        quotation.term7,
-        quotation.term8,
-      ].filter(
-        (
-          term
-        ): term is string =>
-          !!term &&
-          term.trim() !== ""
-      );
+      const sortedTerms =
+        Array.isArray(
+          quotation.quotation_terms
+        )
+          ? [
+              ...quotation.quotation_terms,
+            ].sort(
+              (a, b) =>
+                Number(
+                  a.sort_order ||
+                    0
+                ) -
+                Number(
+                  b.sort_order ||
+                    0
+                )
+            )
+          : [];
 
       setTermsText(
-        quotationTerms.join("\n")
+        sortedTerms
+          .map(
+            (term) =>
+              term.term_text ||
+              ""
+          )
+          .filter(Boolean)
+          .join("\n")
       );
 
-      /* ===================================================
-         OPEN EDIT
-      =================================================== */
+      /* ===============================================
+         OPEN
+      =============================================== */
 
       setOpen(true);
-
     } catch (error: any) {
       console.error(
         "Edit quotation error:",
@@ -1363,284 +1441,190 @@ const AdminQuotation = () => {
   ======================================================= */
 
   const handleView = (
-    quotation: Quotation
+    quotation: ApiQuotation
   ) => {
     setViewQuotation(
       quotation
     );
 
-    /* ===================================================
+    const items =
+      Array.isArray(
+        quotation.quotation_items
+      )
+        ? [
+            ...quotation.quotation_items,
+          ].sort(
+            (a, b) =>
+              Number(
+                a.sort_order ||
+                  0
+              ) -
+              Number(
+                b.sort_order ||
+                  0
+              )
+          )
+        : [];
+
+    /* ===============================================
        OPTIONS
-    =================================================== */
+    =============================================== */
 
-    const loadedOptions: QuotationOption[] =
-      [];
-
-    /* OPTION 1 */
-
-    if (
-      quotation.option1_name ||
-      quotation.option1_technology ||
-      quotation.option1_scope ||
-      quotation.option1_cost !== null
-    ) {
-      loadedOptions.push({
-        option_name:
-          quotation.option1_name ||
-          "",
-
-        technology:
-          quotation.option1_technology ||
-          "",
-
-        scope:
-          quotation.option1_scope ||
-          "",
-
-        cost:
-          quotation.option1_cost !==
-            null &&
-          quotation.option1_cost !==
-            undefined
-            ? String(
-                quotation.option1_cost
-              )
-            : "",
-      });
-    }
-
-    /* OPTION 2 */
-
-    if (
-      quotation.option2_name ||
-      quotation.option2_technology ||
-      quotation.option2_scope ||
-      quotation.option2_cost !== null
-    ) {
-      loadedOptions.push({
-        option_name:
-          quotation.option2_name ||
-          "",
-
-        technology:
-          quotation.option2_technology ||
-          "",
-
-        scope:
-          quotation.option2_scope ||
-          "",
-
-        cost:
-          quotation.option2_cost !==
-            null &&
-          quotation.option2_cost !==
-            undefined
-            ? String(
-                quotation.option2_cost
-              )
-            : "",
-      });
-    }
+    const optionItems =
+      items.filter(
+        (item) =>
+          item.item_type ===
+          "option"
+      );
 
     setViewOptions(
-      loadedOptions
+      optionItems.map(
+        (item) => ({
+          option_name:
+            item.title || "",
+
+          technology:
+            item.technology ||
+            "",
+
+          scope:
+            item.description ||
+            "",
+
+          cost:
+            item.rate !== null &&
+            item.rate !== undefined
+              ? String(
+                  item.rate
+                )
+              : item.amount !==
+                    null &&
+                item.amount !==
+                    undefined
+              ? String(
+                  item.amount
+                )
+              : "",
+        })
+      )
     );
 
-    /* ===================================================
+    /* ===============================================
        MAINTENANCE
-    =================================================== */
+    =============================================== */
 
-    const loadedMaintenance: QuotationMaintenance[] =
-      [];
-
-    /* MAINTENANCE 1 */
-
-    if (
-      quotation.maintenance1_name ||
-      quotation.maintenance1_description ||
-      quotation.maintenance1_fee !== null
-    ) {
-      loadedMaintenance.push({
-        maintenance_name:
-          quotation.maintenance1_name ||
-          "",
-
-        description:
-          quotation.maintenance1_description ||
-          "",
-
-        fee:
-          quotation.maintenance1_fee !==
-            null &&
-          quotation.maintenance1_fee !==
-            undefined
-            ? String(
-                quotation.maintenance1_fee
-              )
-            : "",
-      });
-    }
-
-    /* MAINTENANCE 2 */
-
-    if (
-      quotation.maintenance2_name ||
-      quotation.maintenance2_description ||
-      quotation.maintenance2_fee !== null
-    ) {
-      loadedMaintenance.push({
-        maintenance_name:
-          quotation.maintenance2_name ||
-          "",
-
-        description:
-          quotation.maintenance2_description ||
-          "",
-
-        fee:
-          quotation.maintenance2_fee !==
-            null &&
-          quotation.maintenance2_fee !==
-            undefined
-            ? String(
-                quotation.maintenance2_fee
-              )
-            : "",
-      });
-    }
+    const maintenanceItems =
+      items.filter(
+        (item) =>
+          item.item_type ===
+          "maintenance"
+      );
 
     setViewMaintenance(
-      loadedMaintenance
+      maintenanceItems.map(
+        (item) => ({
+          maintenance_name:
+            item.title || "",
+
+          description:
+            item.description ||
+            "",
+
+          fee:
+            item.rate !== null &&
+            item.rate !== undefined
+              ? String(
+                  item.rate
+                )
+              : item.amount !==
+                    null &&
+                item.amount !==
+                    undefined
+              ? String(
+                  item.amount
+                )
+              : "",
+        })
+      )
     );
 
-    /* ===================================================
-       PAYMENT MILESTONES
-    =================================================== */
+    /* ===============================================
+       PAYMENT
+    =============================================== */
 
-    const loadedMilestones: PaymentMilestone[] =
-      [];
-
-    /* STAGE 1 */
-
-    if (
-      quotation.stage1_payment ||
-      quotation.stage1_milestone
-    ) {
-      loadedMilestones.push({
-        payment:
-          quotation.stage1_payment !==
-            null &&
-          quotation.stage1_payment !==
-            undefined
-            ? String(
-                quotation.stage1_payment
-              )
-            : "",
-
-        milestone:
-          quotation.stage1_milestone ||
-          "",
-      });
-    }
-
-    /* STAGE 2 */
-
-    if (
-      quotation.stage2_payment ||
-      quotation.stage2_milestone
-    ) {
-      loadedMilestones.push({
-        payment:
-          quotation.stage2_payment !==
-            null &&
-          quotation.stage2_payment !==
-            undefined
-            ? String(
-                quotation.stage2_payment
-              )
-            : "",
-
-        milestone:
-          quotation.stage2_milestone ||
-          "",
-      });
-    }
-
-    /* STAGE 3 */
-
-    if (
-      quotation.stage3_payment ||
-      quotation.stage3_milestone
-    ) {
-      loadedMilestones.push({
-        payment:
-          quotation.stage3_payment !==
-            null &&
-          quotation.stage3_payment !==
-            undefined
-            ? String(
-                quotation.stage3_payment
-              )
-            : "",
-
-        milestone:
-          quotation.stage3_milestone ||
-          "",
-      });
-    }
+    const paymentItems =
+      items.filter(
+        (item) =>
+          item.item_type ===
+          "payment_schedule"
+      );
 
     setViewPaymentMilestones(
-      loadedMilestones
+      paymentItems.map(
+        (item) => ({
+          payment:
+            item.payment_percent !==
+              null &&
+            item.payment_percent !==
+              undefined
+              ? String(
+                  item.payment_percent
+                )
+              : "",
+
+          milestone:
+            item.description ||
+            item.title ||
+            "",
+        })
+      )
     );
 
-    /* ===================================================
+    /* ===============================================
        TERMS
-
-       Keep each DB column as one PDF term.
-    =================================================== */
-
-    const loadedTerms: QuotationTerm[] = [
-      quotation.term1,
-      quotation.term2,
-      quotation.term3,
-      quotation.term4,
-      quotation.term5,
-      quotation.term6,
-      quotation.term7,
-      quotation.term8,
-    ]
-      .filter(
-        (
-          term
-        ): term is string =>
-          !!term &&
-          term.trim() !== ""
-      )
-      .map((term) => ({
-        term: term.trim(),
-      }));
+    =============================================== */
 
     setViewTerms(
-      loadedTerms
+      [
+        ...(Array.isArray(
+          quotation.quotation_terms
+        )
+          ? quotation.quotation_terms
+          : []),
+      ]
+        .sort(
+          (a, b) =>
+            Number(
+              a.sort_order || 0
+            ) -
+            Number(
+              b.sort_order || 0
+            )
+        )
+        .map(
+          (term) => ({
+            term:
+              term.term_text,
+          })
+        )
     );
-
-    /* ===================================================
-       OPEN VIEW
-    =================================================== */
 
     setViewOpen(true);
   };
 
   /* =======================================================
-     DELETE
+     DELETE QUOTATION
   ======================================================= */
 
   const handleDelete = async (
-    quotation: Quotation
+    quotation: ApiQuotation
   ) => {
     const confirmed =
       window.confirm(
-        `Are you sure you want to delete ${quotation.quotation_no}?`
+        `Are you sure you want to delete ${
+          quotation.quotation_no ||
+          "this quotation"
+        }?`
       );
 
     if (!confirmed) {
@@ -1648,41 +1632,24 @@ const AdminQuotation = () => {
     }
 
     try {
-      const {
-        error,
-      } = await (supabase as any)
-        .from("tbl_quotations")
-        .delete()
-        .eq(
-          "id",
+      await deleteQuotation(
+        Number(
           quotation.id
-        );
+        )
+      );
 
-      if (error) {
-        throw error;
-      }
-
-      /* ===================================================
-         REFRESH
-      =================================================== */
-
-      queryClient.invalidateQueries({
-        queryKey: [
-          "tbl_quotations",
-        ],
-      });
-
-      queryClient.invalidateQueries({
-        queryKey: [
-          "quotations",
-        ],
-      });
+      await queryClient.invalidateQueries(
+        {
+          queryKey: [
+            "quotations",
+          ],
+        }
+      );
 
       toast({
         title:
           "Quotation deleted successfully",
       });
-
     } catch (error: any) {
       console.error(
         "Delete quotation error:",
@@ -1694,6 +1661,10 @@ const AdminQuotation = () => {
           "Failed to delete quotation",
 
         description:
+          error?.response?.data
+            ?.error ||
+          error?.response?.data
+            ?.message ||
           error?.message ||
           "Something went wrong",
 
@@ -1708,15 +1679,26 @@ const AdminQuotation = () => {
   ======================================================= */
 
   const formatDate = (
-    value: string | null
+    value:
+      | string
+      | null
   ) => {
     if (!value) {
       return "—";
     }
 
-    return new Date(
-      value
-    ).toLocaleDateString(
+    const date =
+      new Date(value);
+
+    if (
+      Number.isNaN(
+        date.getTime()
+      )
+    ) {
+      return "—";
+    }
+
+    return date.toLocaleDateString(
       "en-IN"
     );
   };
@@ -1762,7 +1744,6 @@ const AdminQuotation = () => {
 
   return (
     <AdminLayout>
-
       <div className="space-y-6">
 
         {/* =================================================
@@ -1772,7 +1753,6 @@ const AdminQuotation = () => {
         <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
 
           <div>
-
             <h1 className="font-display text-2xl font-bold">
               Quotations
             </h1>
@@ -1780,10 +1760,7 @@ const AdminQuotation = () => {
             <p className="text-sm text-muted-foreground mt-1">
               Manage client quotations and proposals
             </p>
-
           </div>
-
-          {/* CREATE BUTTON */}
 
           <Button
             variant="accent"
@@ -1815,13 +1792,12 @@ const AdminQuotation = () => {
           <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
 
             <DialogHeader>
-
               <DialogTitle>
-                {editingId
+                {editingId !==
+                null
                   ? "Edit Quotation"
                   : "Create Quotation"}
               </DialogTitle>
-
             </DialogHeader>
 
             <div className="space-y-6 mt-2">
@@ -1841,7 +1817,6 @@ const AdminQuotation = () => {
                   {/* QUOTATION NUMBER */}
 
                   <div>
-
                     <label className="text-sm font-medium mb-1.5 block">
                       Quotation #
                     </label>
@@ -1858,13 +1833,11 @@ const AdminQuotation = () => {
                       }
                       placeholder="Auto generated"
                     />
-
                   </div>
 
                   {/* DATE */}
 
                   <div>
-
                     <label className="text-sm font-medium mb-1.5 block">
                       Quotation Date
                     </label>
@@ -1881,17 +1854,36 @@ const AdminQuotation = () => {
                         )
                       }
                     />
-
                   </div>
 
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
 
+                  {/* VALID TILL */}
+
+                  <div>
+                    <label className="text-sm font-medium mb-1.5 block">
+                      Valid Till
+                    </label>
+
+                    <Input
+                      type="date"
+                      value={
+                        form.valid_till
+                      }
+                      onChange={(e) =>
+                        handleFormChange(
+                          "valid_till",
+                          e.target.value
+                        )
+                      }
+                    />
+                  </div>
+
                   {/* CLIENT */}
 
                   <div>
-
                     <label className="text-sm font-medium mb-1.5 block">
                       Client Name *
                     </label>
@@ -1908,32 +1900,29 @@ const AdminQuotation = () => {
                       }
                       placeholder="Client name"
                     />
-
                   </div>
 
-                  {/* PROJECT */}
+                </div>
 
-                  <div>
+                {/* PROJECT */}
 
-                    <label className="text-sm font-medium mb-1.5 block">
-                      Project Name *
-                    </label>
+                <div>
+                  <label className="text-sm font-medium mb-1.5 block">
+                    Project Name *
+                  </label>
 
-                    <Input
-                      value={
-                        form.project_name
-                      }
-                      onChange={(e) =>
-                        handleFormChange(
-                          "project_name",
-                          e.target.value
-                        )
-                      }
-                      placeholder="Project name"
-                    />
-
-                  </div>
-
+                  <Input
+                    value={
+                      form.project_name
+                    }
+                    onChange={(e) =>
+                      handleFormChange(
+                        "project_name",
+                        e.target.value
+                      )
+                    }
+                    placeholder="Project name"
+                  />
                 </div>
 
               </div>
@@ -1955,7 +1944,6 @@ const AdminQuotation = () => {
                       option,
                       index
                     ) => (
-
                       <div
                         key={index}
                         className="border border-border rounded-lg p-4 space-y-3"
@@ -1994,7 +1982,6 @@ const AdminQuotation = () => {
                           {/* OPTION NAME */}
 
                           <div>
-
                             <label className="text-xs text-muted-foreground mb-1 block">
                               Option Name
                             </label>
@@ -2012,13 +1999,11 @@ const AdminQuotation = () => {
                               }
                               placeholder="Option name"
                             />
-
                           </div>
 
                           {/* TECHNOLOGY */}
 
                           <div>
-
                             <label className="text-xs text-muted-foreground mb-1 block">
                               Technology
                             </label>
@@ -2036,7 +2021,6 @@ const AdminQuotation = () => {
                               }
                               placeholder="Technology"
                             />
-
                           </div>
 
                         </div>
@@ -2044,7 +2028,6 @@ const AdminQuotation = () => {
                         {/* SCOPE */}
 
                         <div>
-
                           <label className="text-xs text-muted-foreground mb-1 block">
                             Scope
                           </label>
@@ -2063,13 +2046,11 @@ const AdminQuotation = () => {
                             placeholder="Scope of work"
                             rows={3}
                           />
-
                         </div>
 
                         {/* COST */}
 
                         <div>
-
                           <label className="text-xs text-muted-foreground mb-1 block">
                             Cost
                           </label>
@@ -2088,28 +2069,23 @@ const AdminQuotation = () => {
                             }
                             placeholder="Cost"
                           />
-
                         </div>
 
                       </div>
                     )
                   )}
 
-                  {/* ADD OPTION */}
-
-                  {options.length < 2 && (
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      onClick={
-                        addOption
-                      }
-                    >
-                      <Plus size={14} />
-                      Add Option
-                    </Button>
-                  )}
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={
+                      addOption
+                    }
+                  >
+                    <Plus size={14} />
+                    Add Option
+                  </Button>
 
                 </div>
 
@@ -2132,7 +2108,6 @@ const AdminQuotation = () => {
                       item,
                       index
                     ) => (
-
                       <div
                         key={index}
                         className="border border-border rounded-lg p-4 space-y-3"
@@ -2171,7 +2146,6 @@ const AdminQuotation = () => {
                           {/* NAME */}
 
                           <div>
-
                             <label className="text-xs text-muted-foreground mb-1 block">
                               Maintenance Name
                             </label>
@@ -2189,13 +2163,11 @@ const AdminQuotation = () => {
                               }
                               placeholder="Maintenance name"
                             />
-
                           </div>
 
                           {/* FEE */}
 
                           <div>
-
                             <label className="text-xs text-muted-foreground mb-1 block">
                               Fee
                             </label>
@@ -2214,7 +2186,6 @@ const AdminQuotation = () => {
                               }
                               placeholder="Maintenance fee"
                             />
-
                           </div>
 
                         </div>
@@ -2222,7 +2193,6 @@ const AdminQuotation = () => {
                         {/* DESCRIPTION */}
 
                         <div>
-
                           <label className="text-xs text-muted-foreground mb-1 block">
                             Description
                           </label>
@@ -2241,28 +2211,23 @@ const AdminQuotation = () => {
                             placeholder="Maintenance description"
                             rows={3}
                           />
-
                         </div>
 
                       </div>
                     )
                   )}
 
-                  {/* ADD MAINTENANCE */}
-
-                  {maintenance.length < 2 && (
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      onClick={
-                        addMaintenance
-                      }
-                    >
-                      <Plus size={14} />
-                      Add Maintenance
-                    </Button>
-                  )}
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={
+                      addMaintenance
+                    }
+                  >
+                    <Plus size={14} />
+                    Add Maintenance
+                  </Button>
 
                 </div>
 
@@ -2285,7 +2250,6 @@ const AdminQuotation = () => {
                       stage,
                       index
                     ) => (
-
                       <div
                         key={index}
                         className="border border-border rounded-lg p-4"
@@ -2324,13 +2288,14 @@ const AdminQuotation = () => {
                           {/* PAYMENT */}
 
                           <div>
-
                             <label className="text-xs text-muted-foreground mb-1 block">
-                              Payment
+                              Payment %
                             </label>
 
                             <Input
                               type="number"
+                              min="0"
+                              max="100"
                               value={
                                 stage.payment
                               }
@@ -2341,15 +2306,13 @@ const AdminQuotation = () => {
                                   e.target.value
                                 )
                               }
-                              placeholder="Payment amount"
+                              placeholder="Payment percentage"
                             />
-
                           </div>
 
                           {/* MILESTONE */}
 
                           <div>
-
                             <label className="text-xs text-muted-foreground mb-1 block">
                               Milestone
                             </label>
@@ -2367,7 +2330,6 @@ const AdminQuotation = () => {
                               }
                               placeholder="Milestone"
                             />
-
                           </div>
 
                         </div>
@@ -2376,9 +2338,8 @@ const AdminQuotation = () => {
                     )
                   )}
 
-                  {/* ADD STAGE */}
-
-                  {paymentMilestones.length < 3 && (
+                  {paymentMilestones.length <
+                    3 && (
                     <Button
                       type="button"
                       variant="outline"
@@ -2397,7 +2358,7 @@ const AdminQuotation = () => {
               </div>
 
               {/* =================================================
-                  TERMS & NOTES
+                  TERMS
               ================================================= */}
 
               <div>
@@ -2407,22 +2368,25 @@ const AdminQuotation = () => {
                 </label>
 
                 <Textarea
-                  value={termsText}
+                  value={
+                    termsText
+                  }
                   onChange={(e) => {
                     const lines =
                       e.target.value.split(
                         /\r?\n/
                       );
 
-                    /*
-                     * Maximum 8 terms.
-                     * Keep only first 8 lines.
-                     */
                     const limitedLines =
-                      lines.slice(0, 8);
+                      lines.slice(
+                        0,
+                        8
+                      );
 
                     setTermsText(
-                      limitedLines.join("\n")
+                      limitedLines.join(
+                        "\n"
+                      )
                     );
                   }}
                   placeholder={`Enter one term or note per line...
@@ -2449,11 +2413,15 @@ Quotation validity: 15 days from quotation date.`}
                   <p className="text-xs text-muted-foreground">
                     {
                       termsText
-                        .split(/\r?\n/)
+                        .split(
+                          /\r?\n/
+                        )
                         .filter(
                           (line) =>
-                            line.trim() !== ""
-                        ).length
+                            line.trim() !==
+                            ""
+                        )
+                        .length
                     }
                     /8
                   </p>
@@ -2473,7 +2441,8 @@ Quotation validity: 15 days from quotation date.`}
                 }
                 className="w-full"
               >
-                {editingId
+                {editingId !==
+                null
                   ? "Update Quotation"
                   : "Create Quotation"}
               </Button>
@@ -2484,13 +2453,11 @@ Quotation validity: 15 days from quotation date.`}
 
         </Dialog>
 
-        {/* =====================================================
+        {/* =================================================
             SEARCH + TABLE
-        ===================================================== */}
+        ================================================= */}
 
         <div className="bg-card rounded-xl border border-border">
-
-          {/* SEARCH */}
 
           <div className="p-4 border-b border-border">
 
@@ -2502,7 +2469,9 @@ Quotation validity: 15 days from quotation date.`}
               />
 
               <Input
-                value={search}
+                value={
+                  search
+                }
                 onChange={(e) =>
                   setSearch(
                     e.target.value
@@ -2515,8 +2484,6 @@ Quotation validity: 15 days from quotation date.`}
             </div>
 
           </div>
-
-          {/* TABLE */}
 
           <div className="overflow-x-auto">
 
@@ -2543,6 +2510,10 @@ Quotation validity: 15 days from quotation date.`}
                   </th>
 
                   <th className="text-left text-xs font-medium text-muted-foreground p-4">
+                    Total
+                  </th>
+
+                  <th className="text-left text-xs font-medium text-muted-foreground p-4">
                     Actions
                   </th>
 
@@ -2553,38 +2524,47 @@ Quotation validity: 15 days from quotation date.`}
               <tbody>
 
                 {isLoading ? (
-
                   <tr>
-
                     <td
-                      colSpan={5}
+                      colSpan={6}
                       className="p-8 text-center text-sm text-muted-foreground"
                     >
                       Loading...
                     </td>
-
                   </tr>
-
-                ) : filtered.length === 0 ? (
-
+                ) : isError ? (
                   <tr>
-
                     <td
-                      colSpan={5}
+                      colSpan={6}
+                      className="p-8 text-center"
+                    >
+                      <p className="text-sm text-destructive">
+                        Failed to load
+                        quotations.
+                      </p>
+
+                      <p className="text-xs text-muted-foreground mt-1">
+                        {
+                          error?.message
+                        }
+                      </p>
+                    </td>
+                  </tr>
+                ) : filtered.length ===
+                  0 ? (
+                  <tr>
+                    <td
+                      colSpan={6}
                       className="p-8 text-center text-sm text-muted-foreground"
                     >
                       No quotations yet
                     </td>
-
                   </tr>
-
                 ) : (
-
                   filtered.map(
                     (
                       quotation
                     ) => (
-
                       <tr
                         key={
                           quotation.id
@@ -2592,47 +2572,47 @@ Quotation validity: 15 days from quotation date.`}
                         className="border-b border-border last:border-0 hover:bg-muted/30 transition-colors"
                       >
 
-                        {/* QUOTATION NUMBER */}
+                        {/* QUOTATION */}
 
                         <td className="p-4 text-sm font-medium font-mono">
-
                           {
                             quotation.quotation_no ||
                             "—"
                           }
-
                         </td>
 
                         {/* CLIENT */}
 
                         <td className="p-4 text-sm">
-
                           {
                             quotation.client_name ||
                             "—"
                           }
-
                         </td>
 
                         {/* PROJECT */}
 
                         <td className="p-4 text-sm">
-
                           {
                             quotation.project_name ||
                             "—"
                           }
-
                         </td>
 
                         {/* DATE */}
 
                         <td className="p-4 text-sm text-muted-foreground">
-
                           {formatDate(
                             quotation.quotation_date
                           )}
+                        </td>
 
+                        {/* TOTAL */}
+
+                        <td className="p-4 text-sm font-medium">
+                          {formatCurrency(
+                            quotation.total
+                          )}
                         </td>
 
                         {/* ACTIONS */}
@@ -2653,12 +2633,10 @@ Quotation validity: 15 days from quotation date.`}
                               className="p-1.5 rounded hover:bg-muted transition-colors"
                               title="View"
                             >
-
                               <Eye
                                 size={14}
                                 className="text-muted-foreground"
                               />
-
                             </button>
 
                             {/* EDIT */}
@@ -2673,12 +2651,10 @@ Quotation validity: 15 days from quotation date.`}
                               className="p-1.5 rounded hover:bg-muted transition-colors"
                               title="Edit"
                             >
-
                               <Pencil
                                 size={14}
                                 className="text-muted-foreground"
                               />
-
                             </button>
 
                             {/* DELETE */}
@@ -2693,12 +2669,10 @@ Quotation validity: 15 days from quotation date.`}
                               className="p-1.5 rounded hover:bg-destructive/10 transition-colors"
                               title="Delete"
                             >
-
                               <Trash2
                                 size={14}
                                 className="text-destructive"
                               />
-
                             </button>
 
                           </div>
@@ -2706,10 +2680,8 @@ Quotation validity: 15 days from quotation date.`}
                         </td>
 
                       </tr>
-
                     )
                   )
-
                 )}
 
               </tbody>
@@ -2720,27 +2692,28 @@ Quotation validity: 15 days from quotation date.`}
 
         </div>
 
-        {/* =====================================================
+        {/* =================================================
             VIEW QUOTATION
-        ===================================================== */}
+        ================================================= */}
 
         <Dialog
-          open={viewOpen}
-          onOpenChange={setViewOpen}
+          open={
+            viewOpen
+          }
+          onOpenChange={
+            setViewOpen
+          }
         >
 
           <DialogContent className="max-w-[900px] max-h-[95vh] overflow-y-auto">
 
             <DialogHeader>
-
               <DialogTitle>
                 Quotation Details
               </DialogTitle>
-
             </DialogHeader>
 
             {viewQuotation && (
-
               <QuotationPDF
                 quotation={
                   viewQuotation
@@ -2778,7 +2751,6 @@ Quotation validity: 15 days from quotation date.`}
                     defaultLogo,
                 }}
               />
-
             )}
 
           </DialogContent>
@@ -2786,7 +2758,6 @@ Quotation validity: 15 days from quotation date.`}
         </Dialog>
 
       </div>
-
     </AdminLayout>
   );
 };

@@ -144,6 +144,7 @@ const AdminSettings = () => {
             <TabsTrigger value="website">Website</TabsTrigger>
             <TabsTrigger value="seo">SEO</TabsTrigger>
             <TabsTrigger value="scripts">Scripts</TabsTrigger>
+            <TabsTrigger value="accounts">Account Details</TabsTrigger>
           </TabsList>
 
           {/* Branding Tab */}
@@ -278,6 +279,25 @@ const AdminSettings = () => {
               <div><label className="text-sm font-medium mb-1.5 block">Body Scripts</label><Textarea value={scripts.body || ""} onChange={e => scSet("body", e.target.value)} rows={4} className="font-mono text-xs" placeholder="Scripts after <body>" /></div>
               <div><label className="text-sm font-medium mb-1.5 block">Footer Scripts</label><Textarea value={scripts.footer || ""} onChange={e => scSet("footer", e.target.value)} rows={4} className="font-mono text-xs" placeholder="Scripts before </body>" /></div>
               <Button variant="accent" onClick={() => saveSetting.mutate({ key: "scripts", value: scripts })}><Save size={16} /> Save Scripts</Button>
+            </div>
+          </TabsContent>
+            <TabsContent value="accounts" className="mt-6">
+            <div className="bg-card rounded-xl p-6 border border-border space-y-5">
+              <h3 className="font-display font-semibold">Account Details</h3>
+              <p className="text-sm text-muted-foreground -mt-4">This info will be used in invoices and documents.</p>
+              <div className="grid sm:grid-cols-2 gap-4">
+                <div><label className="text-sm font-medium mb-1.5 block">Account Name</label><Input value={company?.account_name || ""} onChange={e => cSet("account_name", e.target.value)} /></div>
+                <div><label className="text-sm font-medium mb-1.5 block">Account Number</label><Input value={company.account_number || ""} onChange={e => cSet("account_number", e.target.value)} placeholder="e.g. 133061900000582" /></div>
+              </div>
+              <div className="grid sm:grid-cols-2 gap-4">
+                <div><label className="text-sm font-medium mb-1.5 block">Bank Name</label><Input value={company.bank_name || ""} onChange={e => cSet("bank_name", e.target.value)} placeholder="YES BANK LTD" /></div>
+                <div><label className="text-sm font-medium mb-1.5 block">IFSC</label><Input value={company.ifsc || ""} onChange={e => cSet("ifsc", e.target.value)} /></div>
+              </div>
+              <div><label className="text-sm font-medium mb-1.5 block">Branch</label><Input value={company.branch || ""} onChange={e => cSet("branch", e.target.value)} /></div>
+             
+            </div>
+            <div className="mt-6">
+              <Button variant="accent" onClick={() => saveSetting.mutate({ key: "company_info", value: company })}><Save size={16} /> Save Account Details</Button>
             </div>
           </TabsContent>
         </Tabs>

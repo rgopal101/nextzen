@@ -1,7 +1,9 @@
 import { useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { Download, Printer } from "lucide-react";
-
+import type {
+  ApiQuotation,
+} from "@/lib/quotation-api";
 /* =========================================================
    TYPES
 ========================================================= */
@@ -29,50 +31,52 @@ interface QuotationTerm {
   term?: string | null;
 }
 
+interface ApiQuotationItem {
+  id: number;
+  quotation_id: number;
+  item_type:
+    | "option"
+    | "maintenance"
+    | "payment_schedule";
+  title: string | null;
+  technology: string | null;
+  description: string | null;
+  payment_percent: string | null;
+  sort_order: number;
+  qty: number;
+  rate: number;
+  amount: number;
+  created_at: string;
+}
+
+interface ApiQuotationTerm {
+  id: number;
+  quotation_id: number;
+  term_text: string;
+  sort_order: number;
+}
+
 interface Quotation {
   id?: string | number;
-
   quotation_no?: string | null;
   quotation_date?: string | null;
-
   client_name?: string | null;
   project_name?: string | null;
+  valid_till?: string | null;
 
-  option1_name?: string | null;
-  option1_technology?: string | null;
-  option1_scope?: string | null;
-  option1_cost?: string | number | null;
+  subtotal?: string | number | null;
+  gst_percent?: string | number | null;
+  tax?: string | number | null;
+  total?: string | number | null;
 
-  option2_name?: string | null;
-  option2_technology?: string | null;
-  option2_scope?: string | null;
-  option2_cost?: string | number | null;
+  notes?: string | null;
+  status?: string | null;
 
-  maintenance1_name?: string | null;
-  maintenance1_description?: string | null;
-  maintenance1_fee?: string | number | null;
+  created_at?: string | null;
+  updated_at?: string | null;
 
-  maintenance2_name?: string | null;
-  maintenance2_description?: string | null;
-  maintenance2_fee?: string | number | null;
-
-  stage1_payment?: string | number | null;
-  stage1_milestone?: string | null;
-
-  stage2_payment?: string | number | null;
-  stage2_milestone?: string | null;
-
-  stage3_payment?: string | number | null;
-  stage3_milestone?: string | null;
-
-  term1?: string | null;
-  term2?: string | null;
-  term3?: string | null;
-  term4?: string | null;
-  term5?: string | null;
-  term6?: string | null;
-  term7?: string | null;
-  term8?: string | null;
+  quotation_items?: ApiQuotationItem[];
+  quotation_terms?: ApiQuotationTerm[];
 }
 
 interface CompanyInfo {
@@ -82,11 +86,11 @@ interface CompanyInfo {
   email?: string;
   address?: string;
   website?: string;
-  bank_name?:string;
-  account_name?:string;
-  account_number?:string;
-  ifsc?:string;
-  branch?:string;
+  bank_name?: string;
+  account_name?: string;
+  account_number?: string;
+  ifsc?: string;
+  branch?: string;
 }
 
 interface Website {
@@ -105,6 +109,10 @@ interface Branding {
 interface QuotationPDFProps {
   quotation: Quotation;
 
+  /*
+   * Kept for compatibility with your existing component.
+   * API nested data is preferred.
+   */
   options?: QuotationOption[];
   maintenance?: QuotationMaintenance[];
   paymentMilestones?: PaymentMilestone[];
@@ -179,6 +187,7 @@ const printStyles = `
 
     width: 210mm;
     min-height: 297mm;
+
     padding:
       15mm
       16mm
@@ -704,6 +713,7 @@ const printStyles = `
     font-size: 8px;
     line-height: 1;
   }
+
   /* =====================================================
      PRINT SAFETY
   ===================================================== */
@@ -794,6 +804,36 @@ const getLogo = (
 };
 
 /* =========================================================
+   PAYMENT FORMATTER
+========================================================= */
+
+const formatPayment = (
+  value?: string | number | null
+): string => {
+  if (
+    value === null ||
+    value === undefined ||
+    String(value).trim() === ""
+  ) {
+    return "—";
+  }
+
+  const payment = String(value).trim();
+
+  /*
+   * API may return:
+   * 50
+   * "50"
+   * "50%"
+   *
+   * Always display exactly one %.
+   */
+  return payment.endsWith("%")
+    ? payment
+    : `${payment}%`;
+};
+
+/* =========================================================
    COMPONENT
 ========================================================= */
 
@@ -829,11 +869,25 @@ const QuotationPDF = ({
     company.company_name ||
     "NEXTZEN SOFTECH";
 
-     const account_name =company.account_name || "NEXTZEN SOFTECH"
-     const account_number =company.account_number || "133061900000582"
-     const ifsc =company.ifsc || "YESB0001370"
-     const branch =company.branch || "YES BANK LTD - ZIRAKPUR-PUNJAB"
-     const bank_name =company.bank_name || "YES BANK"
+  const account_name =
+    company.account_name ||
+    "NEXTZEN SOFTECH";
+
+  const account_number =
+    company.account_number ||
+    "133061900000582";
+
+  const ifsc =
+    company.ifsc ||
+    "YESB0001370";
+
+  const branch =
+    company.branch ||
+    "YES BANK LTD - ZIRAKPUR-PUNJAB";
+
+  const bank_name =
+    company.bank_name ||
+    "YES BANK";
 
   const companyEmail =
     company.email ||
@@ -858,141 +912,167 @@ const QuotationPDF = ({
   const logo = getLogo(branding);
 
   /* =======================================================
-     DEVELOPMENT OPTIONS
-
-     Prefer values directly from quotation because your
-     quotation API already contains option1/option2 fields.
-
-     If needed, propOptions can also be used.
+     DYNAMIC API ITEMS
   ======================================================= */
 
-  const quotationOptions: QuotationOption[] = [
-    {
-      name: quotation.option1_name,
-      technology: quotation.option1_technology,
-      scope: quotation.option1_scope,
-      cost: quotation.option1_cost,
-    },
-    {
-      name: quotation.option2_name,
-      technology: quotation.option2_technology,
-      scope: quotation.option2_scope,
-      cost: quotation.option2_cost,
-    },
-  ].filter(
-    (option) =>
-      option.name ||
-      option.technology ||
-      option.scope ||
-      option.cost !== null &&
-      option.cost !== undefined
-  );
+  const quotationItems: ApiQuotationItem[] =
+    Array.isArray(
+      quotation.quotation_items
+    )
+      ? quotation.quotation_items
+      : [];
 
+
+  /* =======================================================
+     DEVELOPMENT OPTIONS
+  ======================================================= */
+
+  const apiOptions: QuotationOption[] =
+    quotationItems
+      .filter(
+        (item) =>
+          item.item_type === "option"
+      )
+      .sort(
+        (a, b) =>
+          Number(a.sort_order ?? 0) -
+          Number(b.sort_order ?? 0)
+      )
+      .map((item) => ({
+        name: item.title,
+        technology: item.technology,
+        scope: item.description,
+        cost:
+          item.amount ??
+          item.rate ??
+          0,
+      }));
+
+  /*
+   * API data is preferred.
+   * Existing props remain as fallback.
+   */
   const developmentOptions =
-    quotationOptions.length > 0
-      ? quotationOptions
+    apiOptions.length > 0
+      ? apiOptions
       : propOptions;
+
 
   /* =======================================================
      MAINTENANCE
   ======================================================= */
 
-  const quotationMaintenance:
-    QuotationMaintenance[] = [
-      {
-        name: quotation.maintenance1_name,
+  const apiMaintenance:
+    QuotationMaintenance[] =
+    quotationItems
+      .filter(
+        (item) =>
+          item.item_type ===
+          "maintenance"
+      )
+      .sort(
+        (a, b) =>
+          Number(a.sort_order ?? 0) -
+          Number(b.sort_order ?? 0)
+      )
+      .map((item) => ({
+        name: item.title,
+
         description:
-          quotation.maintenance1_description,
-        fee: quotation.maintenance1_fee,
-      },
-      {
-        name: quotation.maintenance2_name,
-        description:
-          quotation.maintenance2_description,
-        fee: quotation.maintenance2_fee,
-      },
-    ].filter(
-      (item) =>
-        item.name ||
-        item.description ||
-        item.fee !== null &&
-        item.fee !== undefined
-    );
+          item.description,
+
+        fee:
+          item.amount ??
+          item.rate ??
+          0,
+      }));
 
   const maintenancePlans =
-    quotationMaintenance.length > 0
-      ? quotationMaintenance
+    apiMaintenance.length > 0
+      ? apiMaintenance
       : propMaintenance;
 
+
   /* =======================================================
-     PAYMENT
+     PAYMENT SCHEDULE
   ======================================================= */
 
-  const quotationPayments:
-    PaymentMilestone[] = [
-      {
-        stage: 1,
-        payment: quotation.stage1_payment,
-        milestone: quotation.stage1_milestone,
-      },
-      {
-        stage: 2,
-        payment: quotation.stage2_payment,
-        milestone: quotation.stage2_milestone,
-      },
-      {
-        stage: 3,
-        payment: quotation.stage3_payment,
-        milestone: quotation.stage3_milestone,
-      },
-    ].filter(
-      (item) =>
-        item.payment !== null &&
-        item.payment !== undefined &&
-        item.payment !== "" ||
-        item.milestone
-    );
+  const apiPayments:
+    PaymentMilestone[] =
+    quotationItems
+      .filter(
+        (item) =>
+          item.item_type ===
+          "payment_schedule"
+      )
+      .sort(
+        (a, b) =>
+          Number(a.sort_order ?? 0) -
+          Number(b.sort_order ?? 0)
+      )
+      .map(
+        (item, index) => ({
+          stage: index + 1,
+
+          payment:
+            item.payment_percent,
+
+          /*
+           * Your API currently has:
+           *
+           * title       = Stage 1
+           * description = Advance Payment
+           *
+           * The PDF design expects "Milestone",
+           * so description is displayed there.
+           */
+          milestone:
+            item.description ||
+            item.title,
+        })
+      );
 
   const paymentRows =
-    quotationPayments.length > 0
-      ? quotationPayments
+    apiPayments.length > 0
+      ? apiPayments
       : propPaymentMilestones;
 
+
   /* =======================================================
-   TERMS
-======================================================= */
+     TERMS & NOTES
+  ======================================================= */
 
-const quotationTerms: QuotationTerm[] = [
-  { term: quotation.term1 },
-  { term: quotation.term2 },
-  { term: quotation.term3 },
-  { term: quotation.term4 },
-  { term: quotation.term5 },
-  { term: quotation.term6 },
-  { term: quotation.term7 },
-  { term: quotation.term8 },
-]
-  .filter(
-    (item) =>
-      item.term &&
-      String(item.term).trim() !== ""
-  )
-  .flatMap((item) => {
-    // If one textarea contains multiple lines,
-    // make every line a separate numbered term.
-    return String(item.term)
-      .split(/\r?\n/)
-      .map((line) => line.trim())
-      .filter(Boolean)
-      .map((line) => ({
-        term: line,
-      }));
-  });
+  const apiTerms: QuotationTerm[] =
+    Array.isArray(
+      quotation.quotation_terms
+    )
+      ? quotation.quotation_terms
+          .filter(
+            (item) =>
+              item.term_text &&
+              String(
+                item.term_text
+              ).trim() !== ""
+          )
+          .sort(
+            (a, b) =>
+              Number(
+                a.sort_order ?? 0
+              ) -
+              Number(
+                b.sort_order ?? 0
+              )
+          )
+          .map((item) => ({
+            term: item.term_text,
+          }))
+      : [];
 
-const termRows =
-  quotationTerms.length > 0
-    ? quotationTerms
-    : propTerms;
+  const termRows =
+    apiTerms.length > 0
+      ? apiTerms
+      : propTerms;
+
 
   /* =======================================================
      PRINT
@@ -1003,16 +1083,18 @@ const termRows =
       return;
     }
 
-    const printWindow = window.open(
-      "",
-      "_blank",
-      "width=1100,height=900"
-    );
+    const printWindow =
+      window.open(
+        "",
+        "_blank",
+        "width=1100,height=900"
+      );
 
     if (!printWindow) {
       alert(
         "Please allow popups to print the quotation."
       );
+
       return;
     }
 
@@ -1165,19 +1247,17 @@ const termRows =
     printWindow.document.close();
   };
 
+
   /* =======================================================
      DOWNLOAD PDF
-
      Browser-native:
      Print -> Save as PDF
-
-     This guarantees the exact same CSS appearance as
-     Print.
   ======================================================= */
 
   const handleDownloadPDF = () => {
     handlePrint();
   };
+
 
   /* =======================================================
      RENDER
@@ -1185,32 +1265,51 @@ const termRows =
 
   return (
     <div className="quotation-preview-wrapper">
- <style dangerouslySetInnerHTML={{ __html: printStyles }} />
+
+      <style
+        dangerouslySetInnerHTML={{
+          __html: printStyles,
+        }}
+      />
+
       {/* =================================================
           ACTION BUTTONS
       ================================================= */}
 
       <div className="flex items-center gap-2 mb-4">
-      <Button
-        type="button"
-        variant="outline"
-        size="sm"
-        onClick={handlePrint}
-      >
-        <Printer size={14} className="mr-1" />
-        Print
-      </Button>
 
-      <Button
-        type="button"
-        variant="outline"
-        size="sm"
-        onClick={handleDownloadPDF}
-      >
-        <Download size={14} className="mr-1" />
-        Download PDF
-      </Button>
-    </div>
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          onClick={handlePrint}
+        >
+          <Printer
+            size={14}
+            className="mr-1"
+          />
+
+          Print
+        </Button>
+
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          onClick={
+            handleDownloadPDF
+          }
+        >
+          <Download
+            size={14}
+            className="mr-1"
+          />
+
+          Download PDF
+        </Button>
+
+      </div>
+
 
       {/* =================================================
           PDF DOCUMENT
@@ -1273,6 +1372,7 @@ const termRows =
 
           </div>
 
+
           {/* ===============================================
               CONTACT
           =============================================== */}
@@ -1299,6 +1399,7 @@ const termRows =
           <div className="q-address">
             {companyAddress}
           </div>
+
 
           {/* ===============================================
               PROJECT INFO
@@ -1377,6 +1478,7 @@ const termRows =
 
           </table>
 
+
           {/* ===============================================
               DEVELOPMENT OPTIONS
           =============================================== */}
@@ -1398,6 +1500,7 @@ const termRows =
             </div>
 
           </div>
+
 
           <table className="q-table">
 
@@ -1455,15 +1558,25 @@ const termRows =
 
             <tbody>
 
-              {developmentOptions.length > 0 ? (
+              {developmentOptions.length >
+              0 ? (
 
                 developmentOptions.map(
-                  (option, index) => (
+                  (
+                    option,
+                    index
+                  ) => (
 
-                    <tr key={index}>
+                    <tr
+                      key={
+                        `option-${index}`
+                      }
+                    >
 
                       <td className="bold">
-                        {safe(option.name)}
+                        {safe(
+                          option.name
+                        )}
                       </td>
 
                       <td>
@@ -1473,7 +1586,9 @@ const termRows =
                       </td>
 
                       <td>
-                        {safe(option.scope)}
+                        {safe(
+                          option.scope
+                        )}
                       </td>
 
                       <td className="cost">
@@ -1494,7 +1609,8 @@ const termRows =
                   <td
                     colSpan={4}
                     style={{
-                      textAlign: "center",
+                      textAlign:
+                        "center",
                       color:
                         COLORS.lightText,
                     }}
@@ -1511,6 +1627,7 @@ const termRows =
 
           </table>
 
+
           {/* ===============================================
               MAINTENANCE
           =============================================== */}
@@ -1522,6 +1639,7 @@ const termRows =
             </div>
 
           </div>
+
 
           <table className="q-table">
 
@@ -1569,15 +1687,25 @@ const termRows =
 
             <tbody>
 
-              {maintenancePlans.length > 0 ? (
+              {maintenancePlans.length >
+              0 ? (
 
                 maintenancePlans.map(
-                  (item, index) => (
+                  (
+                    item,
+                    index
+                  ) => (
 
-                    <tr key={index}>
+                    <tr
+                      key={
+                        `maintenance-${index}`
+                      }
+                    >
 
                       <td className="bold">
-                        {safe(item.name)}
+                        {safe(
+                          item.name
+                        )}
                       </td>
 
                       <td>
@@ -1587,12 +1715,13 @@ const termRows =
                       </td>
 
                       <td className="cost">
-
                         {formatCurrency(
                           item.fee
                         )}
                       </td>
+
                     </tr>
+
                   )
                 )
 
@@ -1603,7 +1732,8 @@ const termRows =
                   <td
                     colSpan={3}
                     style={{
-                      textAlign: "center",
+                      textAlign:
+                        "center",
                       color:
                         COLORS.lightText,
                     }}
@@ -1620,6 +1750,7 @@ const termRows =
 
           </table>
 
+
           {/* ===============================================
               PAYMENT
           =============================================== */}
@@ -1631,6 +1762,7 @@ const termRows =
             </div>
 
           </div>
+
 
           <table className="q-table q-payment">
 
@@ -1678,12 +1810,20 @@ const termRows =
 
             <tbody>
 
-              {paymentRows.length > 0 ? (
+              {paymentRows.length >
+              0 ? (
 
                 paymentRows.map(
-                  (payment, index) => (
+                  (
+                    payment,
+                    index
+                  ) => (
 
-                    <tr key={index}>
+                    <tr
+                      key={
+                        `payment-${index}`
+                      }
+                    >
 
                       <td className="bold">
                         {payment.stage ??
@@ -1692,13 +1832,9 @@ const termRows =
 
                       <td className="bold">
 
-                        {payment.payment !==
-                          null &&
-                        payment.payment !==
-                          undefined &&
-                        payment.payment !== ""
-                          ? `${payment.payment}%`
-                          : "—"}
+                        {formatPayment(
+                          payment.payment
+                        )}
 
                       </td>
 
@@ -1720,7 +1856,8 @@ const termRows =
                   <td
                     colSpan={3}
                     style={{
-                      textAlign: "center",
+                      textAlign:
+                        "center",
                       color:
                         COLORS.lightText,
                     }}
@@ -1737,95 +1874,123 @@ const termRows =
 
           </table>
 
-          {/* ===============================================
-              BANK TITLE
 
-              IMPORTANT:
-              Reference PDF shows "Bank Details" at the
-              bottom of PAGE 1 while the bank table starts
-              on PAGE 2.
+          {/* ===============================================
+              BANK DETAILS
           =============================================== */}
 
-    {/* ===============================================
-    BANK DETAILS
-================================================ */}
+          <div
+            className="q-section"
+            style={{
+              marginTop: "3px",
+              marginBottom: "8px",
+            }}
+          >
 
-<div
-  className="q-section"
-  style={{
-    marginTop: "3px",
-    marginBottom: "8px",
-  }}
->
-  <div className="q-section-title">
-    Bank Details
-  </div>
-</div>
+            <div className="q-section-title">
+              Bank Details
+            </div>
 
-<table className="q-bank">
-  <colgroup>
-    <col style={{ width: "18%" }} />
-    <col style={{ width: "32%" }} />
-    <col style={{ width: "18%" }} />
-    <col style={{ width: "32%" }} />
-  </colgroup>
+          </div>
 
-  <tbody>
-    <tr>
-      <td className="label">
-        Account Name
-      </td>
 
-      <td className="value">
-        {account_name}
-      </td>
+          <table className="q-bank">
 
-      <td className="label">
-        Bank
-      </td>
+            <colgroup>
 
-      <td className="value">
-        {bank_name}
-      </td>
-    </tr>
+              <col
+                style={{
+                  width: "18%",
+                }}
+              />
 
-    <tr>
-      <td className="label">
-        Account Number
-      </td>
+              <col
+                style={{
+                  width: "32%",
+                }}
+              />
 
-      <td className="value">
-        {account_number}
-      </td>
+              <col
+                style={{
+                  width: "18%",
+                }}
+              />
 
-      <td className="label">
-        Branch
-      </td>
+              <col
+                style={{
+                  width: "32%",
+                }}
+              />
 
-      <td className="value">
-        {branch}
-      </td>
-    </tr>
+            </colgroup>
 
-    <tr>
-      <td className="label">
-        IFSC
-      </td>
+            <tbody>
 
-      <td className="value">
-        {ifsc}
-      </td>
+              <tr>
 
-      <td className="label">
-        &nbsp;
-      </td>
+                <td className="label">
+                  Account Name
+                </td>
 
-      <td className="value">
-        &nbsp;
-      </td>
-    </tr>
-  </tbody>
-</table>
+                <td className="value">
+                  {account_name}
+                </td>
+
+                <td className="label">
+                  Bank
+                </td>
+
+                <td className="value">
+                  {bank_name}
+                </td>
+
+              </tr>
+
+              <tr>
+
+                <td className="label">
+                  Account Number
+                </td>
+
+                <td className="value">
+                  {account_number}
+                </td>
+
+                <td className="label">
+                  Branch
+                </td>
+
+                <td className="value">
+                  {branch}
+                </td>
+
+              </tr>
+
+              <tr>
+
+                <td className="label">
+                  IFSC
+                </td>
+
+                <td className="value">
+                  {ifsc}
+                </td>
+
+                <td className="label">
+                  &nbsp;
+                </td>
+
+                <td className="value">
+                  &nbsp;
+                </td>
+
+              </tr>
+
+            </tbody>
+
+          </table>
+
+
           {/* ===============================================
               PAGE 1 FOOTER
           =============================================== */}
@@ -1845,17 +2010,13 @@ const termRows =
 
         </div>
 
+
         {/* =================================================
             PAGE 2
         ================================================= */}
 
         <div className="quotation-page q-page-two">
 
-          {/* ===============================================
-              BANK DETAILS TABLE
-          =============================================== */}
-
-        
 
           {/* ===============================================
               TERMS
@@ -1869,16 +2030,23 @@ const termRows =
 
           </div>
 
+
           <div className="q-terms">
 
-            {termRows.length > 0 ? (
+            {termRows.length >
+            0 ? (
 
               termRows.map(
-                (item, index) => (
+                (
+                  item,
+                  index
+                ) => (
 
                   <div
                     className="q-term"
-                    key={index}
+                    key={
+                      `term-${index}`
+                    }
                   >
 
                     <div className="q-term-number">
@@ -1886,7 +2054,9 @@ const termRows =
                     </div>
 
                     <div className="q-term-text">
-                      {safe(item.term)}
+                      {safe(
+                        item.term
+                      )}
                     </div>
 
                   </div>
@@ -1911,11 +2081,13 @@ const termRows =
 
           </div>
 
+
           {/* ===============================================
               SIGNATURES
           =============================================== */}
 
           <div className="q-signatures">
+
 
             {/* COMPANY */}
 
@@ -1944,6 +2116,7 @@ const termRows =
               <div className="q-signature-line" />
 
             </div>
+
 
             {/* CLIENT */}
 
@@ -1978,6 +2151,7 @@ const termRows =
 
           </div>
 
+
           {/* ===============================================
               THANK YOU
           =============================================== */}
@@ -1992,6 +2166,7 @@ const termRows =
             )}.
 
           </div>
+
 
           {/* ===============================================
               PAGE 2 FOOTER
